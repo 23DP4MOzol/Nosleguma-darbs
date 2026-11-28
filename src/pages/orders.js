@@ -9,7 +9,6 @@ import { fetchOmnivaBalticLockers } from '../lib/omniva-lockers.js';
 import { getPlatformSettings } from '../platform-settings.js';
 import { logAuditEvent } from '../audit.js';
 import { isListingExpired } from '../listing-utils.js';
-import { escapeHtml, safeMediaUrl } from '../html.js';
 
 // ============================
 // State
@@ -1147,8 +1146,7 @@ function displayOrderDetails(order) {
   // Other user info
   content += '<div class="order-details-section"><h3>' + (isBuyer ? t('orders_seller_info') : t('orders_buyer_info')) + '</h3>' +
     '<div class="user-info">';
-  const otherUserAvatar = safeMediaUrl(otherUser?.avatar_url);
-  if (otherUserAvatar) content += '<img src="' + escapeHtml(otherUserAvatar) + '" alt="Avatar" class="user-avatar">';
+  if (otherUser && otherUser.avatar_url) content += '<img src="' + otherUser.avatar_url + '" alt="Avatar" class="user-avatar">';
   content += '<div><p><strong>' + t('orders_username') + ':</strong> ' + esc(otherUser ? (otherUser.username || 'N/A') : 'N/A') + '</p>' +
     '<p><strong>' + t('orders_email') + ':</strong> ' + esc(otherUser ? (otherUser.email || 'N/A') : 'N/A') + '</p>' +
     '<a href="chat.html?seller=' + (otherUser ? otherUser.id : '') + '" class="btn btn-secondary">\uD83D\uDCAC ' + t('orders_message') + '</a>' +

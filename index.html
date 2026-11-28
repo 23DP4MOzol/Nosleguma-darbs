@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="lv" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
 <!-- VENDLY LOADER: covers the page and blocks clicks until src/main.js calls window.vendlyReady() (8 s fallback). -->
@@ -170,6 +170,7 @@ setTimeout(window.vendlyReady,8000);})();
         <p data-i18n="advanced_filters_subtitle">Refine your search to find exactly what you need</p>
       </div>
       <div class="product-filters-body" id="browseFiltersBody">
+        <button type="button" class="filters-close" id="closeFilters" data-i18n-aria-label="close" aria-label="Close">&times;</button>
         <div class="filter-group">
           <label for="searchInput">
             <span>🔍</span>
@@ -332,13 +333,13 @@ setTimeout(window.vendlyReady,8000);})();
           </button>
         </div>
 
-        <div id="activeFilters" style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); display: none;">
+      </div>
+      <div id="activeFilters" style="margin-top: 0.75rem; display: none;">
           <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
             <span style="font-weight: 600; font-size: 0.875rem; color: var(--muted);" data-i18n="active_filters">Active Filters:</span>
             <div id="filterTags" style="display: flex; gap: 0.5rem; flex-wrap: wrap;"></div>
           </div>
         </div>
-      </div>
     </aside>
 
     <section class="product-results">
@@ -748,14 +749,24 @@ setTimeout(window.vendlyReady,8000);})();
 </footer>
 <script>
   try { document.getElementById('footerYear').textContent = new Date().getFullYear(); } catch(e){}
-  // Phones: the long filter panel folds behind its header (CSS hides the body until .open).
+  // "Papildu filtri" opens the filters as a popup panel; outside click, Escape or Apply closes it.
   (function(){
     var box = document.getElementById('browseFilters');
     var head = box && box.querySelector('.product-filters-header');
     if (!head) return;
-    function toggle(){ var open = box.classList.toggle('open'); head.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-    head.addEventListener('click', toggle);
-    head.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    function set(open){
+      box.classList.toggle('open', open);
+      head.setAttribute('aria-expanded', open ? 'true' : 'false');
+      document.documentElement.classList.toggle('filters-sheet-open', open && window.innerWidth <= 640);
+    }
+    head.addEventListener('click', function(){ set(!box.classList.contains('open')); });
+    head.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set(!box.classList.contains('open')); } });
+    document.addEventListener('click', function(e){ if (box.classList.contains('open') && !box.contains(e.target)) set(false); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && box.classList.contains('open')) { set(false); head.focus(); } });
+    var apply = document.getElementById('applyFilters');
+    if (apply) apply.addEventListener('click', function(){ setTimeout(function(){ set(false); }, 0); });
+    var close = document.getElementById('closeFilters');
+    if (close) close.addEventListener('click', function(){ set(false); head.focus(); });
   })();
 </script>
 

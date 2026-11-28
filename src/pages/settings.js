@@ -272,7 +272,7 @@ document.getElementById('saveProfileBtn')?.addEventListener('click', async (even
 
       if (!rowById && currentUser.email) {
         const { data: rowByEmail } = await supabase
-          .from('users')
+          .from('my_account')
           .select('id')
           .eq('email', currentUser.email)
           .maybeSingle();

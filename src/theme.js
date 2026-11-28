@@ -94,7 +94,7 @@ class ThemeManager {
   async loadFromAccount(supabaseClient, userId) {
     try {
       const { data, error } = await supabaseClient
-        .from('users')
+        .from('my_account')
         .select('theme')
         .eq('id', userId)
         .maybeSingle();

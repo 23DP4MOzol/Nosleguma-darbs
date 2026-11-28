@@ -184,7 +184,7 @@ async function checkAdminAuth() {
     if (user.email) {
       try {
         const { data: byEmail } = await supabase
-          .from('users')
+          .from('my_account')
           .select('id, role')
           .eq('email', user.email)
           .maybeSingle();

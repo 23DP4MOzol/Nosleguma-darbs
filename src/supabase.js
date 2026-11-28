@@ -3,7 +3,7 @@ import { validateUpload } from './upload-validation.js';
 // SUPABASE.JS - Initialization (v2 syntax)
 // =======================================
 import { createClient } from '@supabase/supabase-js';
-import { validateListingData } from './listing-utils.js';
+import { validateListingData, getListingFeeForDuration } from './listing-utils.js';
 import './auth-navigation.js';
 
 // Get Supabase credentials from environment variables
@@ -1192,7 +1192,7 @@ export async function updateUserProfile(userId, profileData) {
       .from('users')
       .update(updateData)
       .eq('id', userId)
-      .select()
+      .select('id, username, avatar_url, bio, what_i_sell, created_at')
       .single();
     
     if (error) throw error;
