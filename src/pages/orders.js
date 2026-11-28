@@ -1,3 +1,6 @@
+import { getDeliveryOptions } from '../delivery.js';
+import { NO_IMAGE } from '../placeholder.js';
+import { marketplaceAction } from '../marketplace-api.js';
 ﻿import { supabase, getCurrentUser } from '../supabase.js';
 import { i18n } from '../i18n.js';
 import { showToast } from '../main.js';
@@ -400,7 +403,7 @@ async function initCheckout(productId) {
 
   const { data: product, error } = await supabase
     .from('products')
-    .select('*, seller:seller_id(id, username, email, avatar_url)')
+    .select('*, seller:seller_id(id, username, avatar_url)')
     .eq('id', productId)
     .maybeSingle();
 
@@ -419,9 +422,7 @@ async function initCheckout(productId) {
 
   // Pre-fill weight from product if seller specified it
   var weightInput = document.getElementById('packageWeight');
-  if (weightInput && product.weight_kg) {
-    weightInput.value = product.weight_kg;
-  }
+  if (weightInput) { weightInput.value = Number(product.weight_kg) > 0 ? product.weight_kg : 1; weightInput.readOnly = true; }
 
   // Show seller's city in shipping origin info
   var sellerCityEl = document.getElementById('sellerCityDisplay');
@@ -435,10 +436,16 @@ async function initCheckout(productId) {
   renderLockers();
   updateSummary();
   setupCheckoutListeners();
+  const delivery = getDeliveryOptions(product);
+  document.getElementById('tabMeetup').disabled = delivery.method === 'locker';
+  document.getElementById('tabShipping').disabled = delivery.method === 'meetup';
+  document.getElementById('tabAddress').disabled = delivery.method === 'locker';
+  if (delivery.method === 'locker') { switchDelivery('shipping'); switchAddressType('locker'); }
+  else if (delivery.method === 'meetup') switchDelivery('meetup');
 
   // Load user balance
   const { data: userData } = await supabase
-    .from('users')
+    .from('my_account')
     .select('balance')
     .eq('id', currentUser.id)
     .single();
@@ -453,7 +460,7 @@ async function initCheckout(productId) {
 }
 
 function renderProductSummary(product) {
-  const img = getProductImageUrl(product, 'https://placehold.co/100x100/667eea/white?text=No+Image');
+  const img = getProductImageUrl(product, NO_IMAGE);
   const price = parseFloat(product.price || 0);
   const sellerName = product.seller ? (product.seller.username || product.seller.email) : t('co_unknown_seller');
 
@@ -756,6 +763,8 @@ function setupCheckoutListeners() {
 }
 
 function switchDelivery(method) {
+  const offered = getDeliveryOptions(checkoutProduct).method;
+  if ((method === 'meetup' && offered === 'locker') || (method === 'shipping' && offered === 'meetup')) return;
   selectedDeliveryMethod = method;
   document.getElementById('tabMeetup').classList.toggle('active', method === 'meetup');
   document.getElementById('tabShipping').classList.toggle('active', method === 'shipping');
@@ -765,6 +774,7 @@ function switchDelivery(method) {
 }
 
 function switchAddressType(type) {
+  if (type === 'address' && getDeliveryOptions(checkoutProduct).method === 'locker') return;
   selectedAddressType = type;
   document.getElementById('tabAddress').classList.toggle('active', type === 'address');
   document.getElementById('tabLocker').classList.toggle('active', type === 'locker');
@@ -787,9 +797,11 @@ function switchAddressType(type) {
 // PLACE ORDER
 // ============================
 async function placeOrder() {
-  var btn = document.getElementById('placeOrderBtn');
-  if (!checkoutProduct || !currentUser) return;
-
+  const btn = document.getElementById('placeOrderBtn');
+  if (!checkoutProduct || !currentUser || btn.disabled) return;
+  btn.disabled = true;
+  let submitted = false;
+  try {
   var product = checkoutProduct;
   var price = parseFloat(product.price || 0);
   var notes = (document.getElementById('buyerNotes') ? document.getElementById('buyerNotes').value.trim() : '') || '';
@@ -857,79 +869,20 @@ async function placeOrder() {
     }
   }
 
-  // Check balance
-  var ubRes = await supabase.from('users').select('balance').eq('id', currentUser.id).single();
-  var balance = parseFloat(ubRes.data ? ubRes.data.balance : 0);
-  var totalAmount = parseFloat(orderData.total_amount);
 
-  if (balance < totalAmount) {
-    toast(t('co_err_insufficient_balance') + ' (\u20AC' + totalAmount.toFixed(2) + ')', 'error');
-    return;
-  }
-
-  btn.disabled = true;
-  btn.textContent = t('co_processing');
-
-  try {
-    orderData.order_number = 'VND-' + Date.now().toString(36).toUpperCase();
-
-    // 1. Create order
-    var insertRes = await supabase.from('orders').insert(orderData).select().single();
-    if (insertRes.error) throw insertRes.error;
-    var order = insertRes.data;
-
-    // 2. Deduct buyer balance (escrow hold)
-    var newBalance = balance - totalAmount;
-    var balRes = await supabase.from('users').update({ balance: newBalance }).eq('id', currentUser.id);
-    if (balRes.error) throw balRes.error;
-
-    // 3. Record buyer transaction
-    await supabase.from('user_transactions').insert({
-      user_id: currentUser.id,
-      amount: -totalAmount,
-      transaction_type: 'escrow_hold',
-      description: 'Escrow hold: ' + product.name + ' (' + (selectedDeliveryMethod === 'meetup' ? 'meetup' : 'shipping') + ')',
-      reference_id: order.id,
-      created_at: new Date().toISOString()
-    });
-
-    // 4. Update order status
-    //    Meetup: escrow (both parties must confirm)
-    //    Shipping: paid (seller processes & ships, buyer confirms delivery to release)
-    var nextStatus = selectedDeliveryMethod === 'meetup' ? 'escrow' : 'paid';
-    var paymentStatus = selectedDeliveryMethod === 'meetup' ? 'escrowed' : 'paid';
-    await supabase.from('orders').update({
-      order_status: nextStatus,
-      status: nextStatus,
-      payment_status: paymentStatus,
-      escrow_amount: totalAmount,
-      escrow_released: false,
-      paid_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    }).eq('id', order.id);
-
-    // 5. Decrease product stock and set sold_at if fully sold
-    if (product.stock !== undefined && product.stock !== null) {
-      var newStock = Math.max(0, (product.stock || 1) - 1);
-      var stockUpdate = {
-        stock: newStock,
-        updated_at: new Date().toISOString()
-      };
-      if (newStock === 0) {
-        stockUpdate.sold_at = new Date().toISOString();
-        stockUpdate.status = 'sold';
-      }
-      await supabase.from('products').update(stockUpdate).eq('id', product.id);
-    }
-
+    const { data: account, error } = await supabase.from('my_account').select('balance').eq('id', currentUser.id).single();
+    if (error || !account || !Number.isFinite(Number(account.balance))) throw error || new Error(t('co_error_generic'));
+    if (Number(account.balance) < Number(orderData.total_amount)) throw new Error(t('co_err_insufficient_balance'));
+    btn.textContent = t('co_processing');
+    await marketplaceAction('checkout', orderData, 'checkout:' + product.id);
+    submitted = true;
     toast(t('co_order_created'), 'success');
-    setTimeout(function() { window.location.href = 'orders.html'; }, 1500);
-
-  } catch (err) {
-    console.error('Order creation error:', err);
-    toast(err.message || t('co_error_generic'), 'error');
-    btn.disabled = false;
-    btn.textContent = t('co_place_order');
+    setTimeout(() => { window.location.href = 'orders.html'; }, 1500);
+  } catch (error) {
+    toast(error.message || t('co_error_generic'), 'error');
+  } finally {
+    btn.disabled = submitted;
+    if (!submitted) btn.textContent = t('co_place_order');
   }
 }
 
@@ -957,7 +910,7 @@ async function loadOrders() {
   try {
     var res = await supabase
       .from('orders')
-      .select('*, buyer:buyer_id(id, username, email, avatar_url), seller:seller_id(id, username, email, avatar_url), product:product_id(id, name, price, images, image_url, category)')
+      .select('*, buyer:buyer_id(id, username, avatar_url), seller:seller_id(id, username, avatar_url), product:product_id(id, name, price, images, image_url, category)')
       .or('buyer_id.eq.' + currentUser.id + ',seller_id.eq.' + currentUser.id)
       .order('created_at', { ascending: false });
 
@@ -1009,7 +962,7 @@ function displayOrders(orders) {
 function createOrderCard(order) {
   var isBuyer = order.buyer_id === currentUser.id;
   var otherUser = isBuyer ? order.seller : order.buyer;
-  var productImage = getProductImageUrl(order.product, 'https://placehold.co/150x150/667eea/white?text=No+Image');
+  var productImage = getProductImageUrl(order.product, NO_IMAGE);
   var status = order.status || order.order_status || 'pending';
   var deliveryIcon = order.delivery_method === 'meetup' ? '\uD83E\uDD1D' : '\uD83D\uDCE6';
   var total = parseFloat(order.total_amount || order.unit_price || 0);
@@ -1112,7 +1065,7 @@ window.viewOrderDetails = async function(orderId) {
   try {
     var res = await supabase
       .from('orders')
-      .select('*, buyer:buyer_id(id, username, email, avatar_url), seller:seller_id(id, username, email, avatar_url), product:product_id(id, name, description, price, images, image_url, category)')
+      .select('*, buyer:buyer_id(id, username, avatar_url), seller:seller_id(id, username, avatar_url), product:product_id(id, name, description, price, images, image_url, category)')
       .eq('id', orderId)
       .single();
 
@@ -1127,7 +1080,7 @@ window.viewOrderDetails = async function(orderId) {
 function displayOrderDetails(order) {
   var isBuyer = order.buyer_id === currentUser.id;
   var otherUser = isBuyer ? order.seller : order.buyer;
-  var productImage = getProductImageUrl(order.product, 'https://placehold.co/400x400/667eea/white?text=No+Image');
+  var productImage = getProductImageUrl(order.product, NO_IMAGE);
   var status = order.status || order.order_status || 'pending';
   var unitPrice = parseFloat(order.unit_price || (order.product ? order.product.price : 0) || 0);
   var qty = order.quantity || 1;
@@ -1229,82 +1182,18 @@ window.closeOrderModal = function() {
 // PAY ORDER (for pending orders)
 // ============================
 window.payOrder = async function(orderId) {
-  const confirmed = await showConfirmModal({ title: t('orders_confirm_payment'), message: t('orders_confirm_payment'), okText: 'OK', cancelText: 'Cancel' });
-  if (!confirmed) return;
-
-  try {
-    var order = allOrders.find(function(o) { return o.id === orderId; });
-    if (!order) throw new Error('Order not found');
-
-    var totalAmount = parseFloat(order.total_amount || 0);
-    var ubRes = await supabase.from('users').select('balance').eq('id', currentUser.id).single();
-    var balance = parseFloat(ubRes.data ? ubRes.data.balance : 0);
-
-    if (balance < totalAmount) {
-      toast(t('co_err_insufficient_balance') + ' \u2014 \u20AC' + totalAmount.toFixed(2), 'error');
-      return;
-    }
-
-    await supabase.from('users').update({ balance: balance - totalAmount }).eq('id', currentUser.id);
-
-    await supabase.from('user_transactions').insert({
-      user_id: currentUser.id,
-      amount: -totalAmount,
-      transaction_type: 'escrow_hold',
-      description: 'Payment: Order ' + (order.order_number || ''),
-      reference_id: order.product_id,
-      created_at: new Date().toISOString()
-    });
-
-    var nextStatus = order.delivery_method === 'meetup' ? 'escrow' : 'paid';
-    await supabase.from('orders').update({
-      status: nextStatus,
-      order_status: nextStatus,
-      payment_status: 'paid',
-      escrow_amount: totalAmount,
-      escrow_released: false,
-      paid_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    }).eq('id', orderId);
-
-    if (order.product_id) {
-      const { data: product } = await supabase
-        .from('products')
-        .select('id, stock')
-        .eq('id', order.product_id)
-        .maybeSingle();
-
-      if (product) {
-        const newStock = Math.max(0, parseInt(product.stock || 0, 10) - (order.quantity || 1));
-        const productUpdate = {
-          stock: newStock,
-          updated_at: new Date().toISOString()
-        };
-        if (newStock === 0) {
-          productUpdate.sold_at = new Date().toISOString();
-          productUpdate.status = 'sold';
-        }
-        await supabase.from('products').update(productUpdate).eq('id', order.product_id);
-      }
-    }
-
-    toast(t('orders_payment_success'), 'success');
-    await loadOrders();
-  } catch (error) {
-    console.error('Payment error:', error);
-    toast(error.message || t('orders_payment_failed'), 'error');
-  }
-};
+   const confirmed = await showConfirmModal({ title: t('orders_confirm_payment'), message: t('orders_confirm_payment') });
+   if (!confirmed) return;
+   try { await marketplaceAction('pay', { order_id: orderId }); toast(t('orders_payment_success'), 'success'); await loadOrders(); }
+   catch (error) { toast(error.message || t('orders_payment_failed'), 'error'); }
+ };
 
 // ============================
 // SELLER ACTIONS
 // ============================
 window.markAsProcessing = async function(orderId) {
   try {
-    const { error } = await supabase.from('orders').update({
-      status: 'processing', order_status: 'processing', updated_at: new Date().toISOString()
-    }).eq('id', orderId);
-    if (error) throw error;
+    await marketplaceAction('status', { order_id: orderId, status: 'processing' });
     toast(t('orders_marked_processing'), 'success');
     await loadOrders();
   } catch (error) {
@@ -1315,10 +1204,7 @@ window.markAsProcessing = async function(orderId) {
 
 window.markReadyForPickup = async function(orderId) {
   try {
-    const { error } = await supabase.from('orders').update({
-      status: 'ready_for_pickup', order_status: 'ready_for_pickup', updated_at: new Date().toISOString()
-    }).eq('id', orderId);
-    if (error) throw error;
+    await marketplaceAction('status', { order_id: orderId, status: 'ready_for_pickup' });
     toast(t('orders_marked_ready'), 'success');
     await loadOrders();
   } catch (error) {
@@ -1348,12 +1234,7 @@ if (trackBtn) {
     if (!trackingNumber) { toast(t('orders_err_tracking_empty'), 'error'); return; }
 
     try {
-      const { error } = await supabase.from('orders').update({
-        status: 'shipped', order_status: 'shipped',
-        tracking_number: trackingNumber,
-        updated_at: new Date().toISOString()
-      }).eq('id', orderId);
-      if (error) throw error;
+      await marketplaceAction('status', { order_id: orderId, status: 'shipped', tracking_number: trackingNumber });
 
       toast(t('orders_shipped_success'), 'success');
       closeTrackingModal();
@@ -1389,14 +1270,6 @@ if (confDelBtn) {
 
       await releaseEscrowToSeller(order);
 
-      await supabase.from('orders').update({
-        status: 'completed', order_status: 'completed',
-        escrow_released: true,
-        escrow_released_at: new Date().toISOString(),
-        completed_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      }).eq('id', window.currentConfirmOrderId);
-
       toast(t('orders_delivery_confirmed'), 'success');
       closeConfirmDeliveryModal();
       await loadOrders();
@@ -1409,99 +1282,12 @@ if (confDelBtn) {
 
 // Confirm meetup (escrow: both buyer + seller must confirm)
 window.confirmMeetup = async function(orderId) {
-  try {
-    var order = allOrders.find(function(o) { return o.id === orderId; });
-    if (!order) throw new Error('Order not found');
-
-    var isBuyer = order.buyer_id === currentUser.id;
-
-    // Try RPC first
-    try {
-      var rpcRes = await supabase.rpc('release_escrow', {
-        p_order_id: orderId,
-        p_confirmed_by: currentUser.id
-      });
-      if (rpcRes.error) throw rpcRes.error;
-
-      if (rpcRes.data && rpcRes.data.completed) {
-        toast(t('orders_escrow_released'), 'success');
-      } else {
-        toast(t('orders_meetup_waiting'), 'success');
-      }
-    } catch (rpcErr) {
-      // Fallback: manual confirmation
-      var updateData = {};
-      if (isBuyer) {
-        updateData.meetup_confirmed_by_buyer = true;
-      } else {
-        updateData.meetup_confirmed_by_seller = true;
-      }
-      updateData.updated_at = new Date().toISOString();
-
-      await supabase.from('orders').update(updateData).eq('id', orderId);
-
-      var refreshRes = await supabase.from('orders')
-        .select('meetup_confirmed_by_buyer, meetup_confirmed_by_seller, seller_id, total_amount, product_id, order_number, buyer_id')
-        .eq('id', orderId).single();
-
-      var refreshed = refreshRes.data;
-      if (refreshed && refreshed.meetup_confirmed_by_buyer && refreshed.meetup_confirmed_by_seller) {
-        await releaseEscrowToSeller(Object.assign({}, order, refreshed));
-        await supabase.from('orders').update({
-          status: 'completed', order_status: 'completed',
-          escrow_released: true,
-          escrow_released_at: new Date().toISOString(),
-          completed_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        }).eq('id', orderId);
-        toast(t('orders_escrow_released'), 'success');
-      } else {
-        toast(t('orders_meetup_waiting'), 'success');
-      }
-    }
-
-    await loadOrders();
-  } catch (error) {
-    console.error('Error confirming meetup:', error);
-    toast(t('orders_confirm_failed'), 'error');
-  }
-};
+   try { const result = await marketplaceAction('confirm', { order_id: orderId }); toast(t(result.completed ? 'orders_escrow_released' : 'orders_meetup_waiting'), 'success'); await loadOrders(); }
+   catch (error) { toast(error.message || t('orders_confirm_failed'), 'error'); }
+ };
 
 // Release escrow funds to seller
-async function releaseEscrowToSeller(order) {
-  var sellerId = order.seller_id;
-  // Prefer escrow_amount (exact held amount), fall back to total_amount
-  var releaseAmount = parseFloat(order.escrow_amount || order.total_amount || 0);
-  if (!sellerId || releaseAmount <= 0) return;
-
-  const { data: latestOrder } = await supabase
-    .from('orders')
-    .select('escrow_released, status, order_status')
-    .eq('id', order.id)
-    .maybeSingle();
-
-  if (latestOrder?.escrow_released) return;
-
-  var selRes = await supabase.from('users').select('balance').eq('id', sellerId).single();
-  var sellerBalance = parseFloat(selRes.data ? selRes.data.balance : 0);
-
-  await supabase.from('users').update({ balance: sellerBalance + releaseAmount }).eq('id', sellerId);
-
-  await supabase.from('user_transactions').insert({
-    user_id: sellerId,
-    amount: releaseAmount,
-    transaction_type: 'escrow_release',
-    description: 'Sale completed: Order ' + (order.order_number || ''),
-    reference_id: order.id || order.product_id,
-    created_at: new Date().toISOString()
-  });
-
-  // Also update local caches
-  try {
-    localStorage.removeItem('vendly_balance');
-    sessionStorage.removeItem('vendly_balance');
-  } catch (e) { /* ignore */ }
-}
+async function releaseEscrowToSeller(order) { return marketplaceAction('confirm', { order_id: order.id }); }
 
 // Cancel order
 window.cancelOrder = function(orderId) {
@@ -1524,45 +1310,7 @@ if (cancelBtn) {
       var order = allOrders.find(function(o) { return o.id === window.currentCancelOrderId; });
       var reason = document.getElementById('cancelReason') ? document.getElementById('cancelReason').value : '';
 
-      var status = order ? (order.status || order.order_status) : '';
-      if (order && (status === 'paid' || status === 'escrow')) {
-        var totalAmount = parseFloat(order.total_amount || 0);
-        if (totalAmount > 0) {
-          // Refund buyer
-          var buyerRes = await supabase.from('users').select('balance').eq('id', order.buyer_id).single();
-          var buyerBalance = parseFloat(buyerRes.data ? buyerRes.data.balance : 0);
-
-          await supabase.from('users').update({ balance: buyerBalance + totalAmount }).eq('id', order.buyer_id);
-
-          await supabase.from('user_transactions').insert({
-            user_id: order.buyer_id,
-            amount: totalAmount,
-            transaction_type: 'refund',
-            description: 'Refund: Order ' + (order.order_number || '') + ' cancelled',
-            reference_id: order.product_id,
-            created_at: new Date().toISOString()
-          });
-
-          // Restore stock and clear sold_at
-          if (order.product_id) {
-            var prodRes = await supabase.from('products').select('stock').eq('id', order.product_id).single();
-            if (prodRes.data) {
-              await supabase.from('products').update({
-                stock: (prodRes.data.stock || 0) + (order.quantity || 1),
-                sold_at: null,
-                status: 'active'
-              }).eq('id', order.product_id);
-            }
-          }
-        }
-      }
-
-      await supabase.from('orders').update({
-        status: 'cancelled', order_status: 'cancelled',
-        buyer_notes: reason || t('orders_cancelled_by_buyer'),
-        cancelled_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      }).eq('id', window.currentCancelOrderId);
+      await marketplaceAction('cancel', { order_id: window.currentCancelOrderId, reason });
 
       toast(t('orders_cancelled_success'), 'success');
       closeCancelOrderModal();
@@ -1797,8 +1545,8 @@ function renderLockerMap(lockers) {
     }
     userLocationMarker = window.L.circleMarker([userCoordinates.lat, userCoordinates.lng], {
       radius: 7,
-      color: '#2563eb',
-      fillColor: '#2563eb',
+      color: '#0f766e',
+      fillColor: '#0f766e',
       fillOpacity: 0.85
     }).addTo(map);
     userLocationMarker.bindPopup('Your location');

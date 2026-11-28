@@ -1,3 +1,4 @@
+import { escapeHtml } from './html.js';
 // ============================
 // NAVBAR FUNCTIONALITY
 // ============================
@@ -80,7 +81,7 @@ function addInPageNotification(item) {
   if (!list) return;
   const li = document.createElement('li');
   li.className = 'notification-item';
-  li.innerHTML = `<div class="notification-title">${item.title}</div><div class="notification-body">${item.body}</div><div class="notification-date">${new Date(item.created_at).toLocaleString()}</div>`;
+  li.innerHTML = `<div class="notification-title">${escapeHtml(item.title)}</div><div class="notification-body">${escapeHtml(item.body)}</div><div class="notification-date">${new Date(item.created_at).toLocaleString()}</div>`;
   list.prepend(li);
 }
 
@@ -120,7 +121,7 @@ async function initNotifications() {
       notifState.list.forEach(item => {
         const li = document.createElement('li');
         li.className = 'notification-item';
-        li.innerHTML = `<div class="notification-title">${item.title}</div><div class="notification-body">${item.body}</div><div class="notification-date">${new Date(item.created_at).toLocaleString()}</div>`;
+        li.innerHTML = `<div class="notification-title">${escapeHtml(item.title)}</div><div class="notification-body">${escapeHtml(item.body)}</div><div class="notification-date">${new Date(item.created_at).toLocaleString()}</div>`;
         list.appendChild(li);
       });
     }
@@ -130,8 +131,8 @@ async function initNotifications() {
     let prefs = { orders: true, reviews: true, comments: true };
     try {
       const { data: userPrefsRow } = await supabase
-        .from('users')
-        .select('notification_preferences, notify_orders, notify_reviews, notify_comments')
+        .from('my_account')
+        .select('notification_preferences')
         .eq('id', user.id)
         .maybeSingle();
 

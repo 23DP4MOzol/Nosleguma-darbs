@@ -259,7 +259,7 @@ async function loadUser() {
   if(user) {
     loginBtn.style.display = 'none';
     logoutBtn.style.display = 'flex';
-    const { data } = await supabase.from('users').select('balance').eq('id', user.id).single();
+    const { data } = await supabase.from('my_account').select('balance').eq('id', user.id).single();
     balanceBadge.querySelector('span').innerText = `€${parseFloat(data.balance).toFixed(2)}`;
     balanceBadge.style.display = 'flex';
   } else {
@@ -269,14 +269,9 @@ async function loadUser() {
   }
 }
 
-loginBtn.addEventListener('click', async () => {
-  window.location.href = 'login.html';
-});
 
-logoutBtn.addEventListener('click', async () => {
-  await supabase.auth.signOut();
-  window.location.href = 'index.html';
-});
+
+
 
 loadUser();
 
@@ -309,6 +304,10 @@ document.addEventListener('keydown', (e) => {
 // ============================
 document.getElementById('registerForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const submitButton = e.currentTarget.querySelector('button[type=submit]');
+  if (submitButton.disabled) return;
+  submitButton.disabled = true;
+  try {
 
   const username = document.getElementById('usernameInput').value.trim();
   const email = document.getElementById('emailInput').value.trim();
@@ -347,22 +346,6 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
   if (!confirmScamWarning) return;
 
   try {
-    // First, check if email already exists in users table
-    const { data: existingUser, error: checkError } = await supabase
-      .from('users')
-      .select('id, email')
-      .eq('email', email)
-      .single();
-    
-    if (existingUser) {
-      await showInfoModal('This email address is already registered in our system.\n\nIf you already have an account, please log in instead.', 'Email Already Registered');
-      return;
-    }
-
-    // Also check if email is already in auth (might not be in users table yet)
-    // Note: We can't directly check auth.users table, but Supabase will return an error
-
-    // Register user with Supabase Auth
     const result = await supabase.auth.signUp({
       email,
       password,
@@ -388,27 +371,7 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
     
     if (!result.data.user) throw new Error('User creation failed');
     
-    // Insert user record into public users table
-    const { error: insertError } = await supabase.from('users').upsert({
-      id: result.data.user.id,
-      email: email,
-      username: username || email.split('@')[0],
-      balance: 0,
-      role: 'user',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    }, {
-      onConflict: 'id'
-    });
-
-    if (insertError) {
-      // Show warning but don't block registration - auth user was created
-      console.error('Error inserting user record:', insertError);
-      await showInfoModal('Your account was created in our authentication system, but there was a minor issue saving your profile data.\n\nPlease contact support if this persists.\n\nYou can still log in and use most features.', 'Warning');
-    } else {
-      // Success - user fully registered
-      await showInfoModal('Please check your email inbox for the verification link.\n\nIMPORTANT: You must verify your email address before you can log in.\n\nCheck your spam folder if you dont see the email.', 'Success');
-    }
+    await showInfoModal('Please check your email inbox for the verification link before signing in.', 'Success');
 
     // Store verification-start timestamp locally so the login page can
     // show a resend option after 15 minutes (as requested).
@@ -445,4 +408,5 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
       await showInfoModal(errorMessage + '\n\nPlease try again or contact support if the problem persists.', 'Registration Error');
     }
   }
+  } finally { submitButton.disabled = false; }
 });

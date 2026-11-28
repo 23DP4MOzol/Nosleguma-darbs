@@ -19,6 +19,7 @@ export async function logAuditEvent(eventType, eventData = {}, extra = {}) {
       }
     }
 
+    if (!actorUserId) return {recorded:false};
     const payload = {
       event_type: String(eventType),
       event_data: eventData && typeof eventData === 'object' ? eventData : { value: eventData },
@@ -31,7 +32,8 @@ export async function logAuditEvent(eventType, eventData = {}, extra = {}) {
     // Remove undefined fields (PostgREST dislikes them)
     Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
 
-    await supabase.from(AUDIT_TABLE).insert(payload);
+    const {error}=await supabase.from(AUDIT_TABLE).insert(payload);
+    return {recorded:!error};
   } catch (e) {
     // Best-effort only
   }

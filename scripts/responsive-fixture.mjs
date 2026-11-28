@@ -25,7 +25,7 @@ export async function fixture(browser, { signedIn = true, lang = 'en', theme = '
     const table = url.pathname.split('/').at(-1);
     if (url.pathname.endsWith('/user')) data = user;
     else if (url.pathname.endsWith('/token')) data = session;
-    else if (table === 'users') data = [{ ...profile, language: lang, theme }];
+    else if (['users','my_account'].includes(table)) data = [{ ...profile, language: lang, theme }];
     else if (table === 'products') data = [product, { ...product, id: '55555555-5555-4555-8555-555555555555', seller_id: conversation.seller_id }];
     else if (table === 'platform_settings') data = [{ id: 1, disable_listing: false, disable_buying: false }];
     else if (table === 'conversations') data = [conversation];

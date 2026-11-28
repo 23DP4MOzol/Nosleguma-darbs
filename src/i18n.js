@@ -1866,3 +1866,62 @@ export const i18n = {
   
     // Theme is now handled by centralized theme.js module
   });
+
+Object.assign(i18n.strings.en, {
+  secure_backend_required: 'This action is temporarily unavailable. Please contact support.',
+  payment_backend_required: 'Payment could not be completed. Check transaction history before trying again.',
+  withdrawal_requested: 'Withdrawal request received. Track its status in transaction history.',
+  profile_username_invalid: 'Enter a username between 1 and 80 characters.',
+  profile_avatar_invalid: 'Use an HTTP or HTTPS image address.',
+  notification_save_failed: 'Notification settings could not be saved. Please try again.',
+  profile_saved: 'Profile saved successfully!',
+  upload_invalid: 'Unsupported file type or file is too large.',
+  message_too_long: 'Messages must contain no more than 10,000 characters.',
+  pending_action_check: 'A previous request has an unknown result. Check your orders or transaction history before changing this request.',
+  confirm: 'Confirm',
+  close: 'Close'
+});
+Object.assign(i18n.strings.lv, {
+  secure_backend_required: 'Darbība pašlaik nav pieejama. Sazinieties ar atbalstu.',
+  payment_backend_required: 'Maksājumu neizdevās pabeigt. Pirms mēģināt vēlreiz, pārbaudiet darījumu vēsturi.',
+  withdrawal_requested: 'Izmaksas pieprasījums saņemts. Sekojiet tā statusam darījumu vēsturē.',
+  profile_username_invalid: 'Ievadiet lietotājvārdu ar 1 līdz 80 rakstzīmēm.',
+  profile_avatar_invalid: 'Izmantojiet HTTP vai HTTPS attēla adresi.',
+  notification_save_failed: 'Paziņojumu iestatījumus neizdevās saglabāt. Mēģiniet vēlreiz.',
+  profile_saved: 'Profils veiksmīgi saglabāts!',
+  upload_invalid: 'Neatbalstīts faila veids vai pārāk liels fails.',
+  message_too_long: 'Ziņojums nedrīkst būt garāks par 10 000 rakstzīmēm.',
+  pending_action_check: 'Iepriekšējā pieprasījuma rezultāts vēl nav zināms. Pirms maināt pieprasījumu, pārbaudiet pasūtījumus vai darījumu vēsturi.',
+  confirm: 'Apstiprināt',
+  close: 'Aizvērt'
+});
+
+// Login page notices and labels (2026-11)
+Object.assign(i18n.strings.en, {
+  login_required_title: 'Login required',
+  login_notice_title: 'Notice',
+  login_reason_chat: 'You must be logged in to use chat.',
+  login_reason_settings: 'You must be logged in to open your settings.',
+  login_reason_products: 'You must be logged in to view your products.',
+  login_reason_password_reset: 'Password reset link sent. Please check your email.',
+  login_reason_password_changed: 'Password changed. Please log in with your new password.',
+  login_reason_default: 'You must be logged in to open this page.',
+  reset_password_intro: "Enter your email address and we'll send you a link to reset your password.",
+  email_not_verified_title: 'Email not verified',
+  email_not_verified_text: 'Please verify your email address to log in.',
+  check_spam_folder: "Check your spam folder if you don't see the email."
+});
+Object.assign(i18n.strings.lv, {
+  login_required_title: 'Nepieciešama pieslēgšanās',
+  login_notice_title: 'Paziņojums',
+  login_reason_chat: 'Lai lietotu čatu, jāpieslēdzas.',
+  login_reason_settings: 'Lai atvērtu iestatījumus, jāpieslēdzas.',
+  login_reason_products: 'Lai skatītu savus produktus, jāpieslēdzas.',
+  login_reason_password_reset: 'Paroles atjaunošanas saite nosūtīta. Pārbaudiet e-pastu.',
+  login_reason_password_changed: 'Parole nomainīta. Pieslēdzieties ar jauno paroli.',
+  login_reason_default: 'Lai atvērtu šo lapu, jāpieslēdzas.',
+  reset_password_intro: 'Ievadiet e-pasta adresi, un mēs nosūtīsim saiti paroles atjaunošanai.',
+  email_not_verified_title: 'E-pasts nav apstiprināts',
+  email_not_verified_text: 'Lai pieslēgtos, apstipriniet savu e-pasta adresi.',
+  check_spam_folder: 'Ja e-pastu neredzat, pārbaudiet surogātpasta mapi.'
+});

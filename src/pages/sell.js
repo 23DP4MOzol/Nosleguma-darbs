@@ -1,5 +1,6 @@
 // Import necessary modules
 import { supabase } from '../supabase.js';
+import { NO_IMAGE } from '../placeholder.js';
 import { i18n } from '../i18n.js';
 import { themeManager } from '../theme.js';
 import { showInfoModal } from '../ui/modal.js';
@@ -248,6 +249,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           cropperImage.src = event.target.result;
           cropperModal.style.display = 'flex';
           if (cropper) cropper.destroy();
+          if (typeof window.Cropper !== 'function') { cropperModal.style.display = 'none'; updatePreview(); return; }
           cropper = new Cropper(cropperImage, {
             viewMode: 1
           });
@@ -371,7 +373,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const location = document.getElementById('productLocationInput').value || '';
     const description = document.getElementById('productDescriptionInput').value || 'Product description...';
 
-    let imageUrl = 'https://placehold.co/300x200/667eea/white?text=Upload+Image';
+    let imageUrl = NO_IMAGE;
 
     // Check if file is selected
     const fileRadio = document.querySelector('input[name="imageType"][value="file"]');
@@ -381,7 +383,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         imageUrl = productImageFileInput.dataset.previewUrl;
       }
     } else {
-      imageUrl = document.getElementById('productImageInput').value || 'https://placehold.co/300x200/667eea/white?text=Upload+Image';
+      imageUrl = document.getElementById('productImageInput').value || NO_IMAGE;
     }
 
     const conditionEmoji = {
@@ -406,7 +408,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     productPreview.innerHTML = `
       <div style="display: flex; flex-direction: column; gap: 1rem;">
         <div style="width: 100%; height: 250px; border-radius: 12px; overflow: hidden; background: var(--secondary); position: relative;">
-          <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(name)}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='https://placehold.co/300x200/667eea/white?text=Upload+Image'">
+          <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(name)}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.onerror=null;this.src='${NO_IMAGE}'">
           ${stock > 0 ? '' : '<div style="position: absolute; top: 10px; left: 10px; background: #ef4444; color: white; padding: 0.25rem 0.75rem; border-radius: 100px; font-size: 0.75rem; font-weight: 600;">Out of Stock</div>'}
         </div>
         <div>
@@ -415,7 +417,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           </div>
           <h4 style="margin: 0 0 1rem 0; color: var(--fg); font-size: 1.25rem; font-weight: 700;">${escapeHtml(name)}</h4>
           <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
-            ${condition ? `<span style="background: #dbeafe; color: #1e40af; padding: 0.375rem 0.75rem; border-radius: 6px; font-size: 0.8125rem; font-weight: 600;">${conditionEmoji[condition]} ${i18n.t(`condition_${condition}_text`)}</span>` : ''}
+            ${condition ? `<span style="background: #ccfbf1; color: #115e59; padding: 0.375rem 0.75rem; border-radius: 6px; font-size: 0.8125rem; font-weight: 600;">${conditionEmoji[condition]} ${i18n.t(`condition_${condition}_text`)}</span>` : ''}
             ${location ? `<span style="color: var(--muted); font-size: 0.875rem;">📍 ${escapeHtml(location)}</span>` : ''}
             <span style="color: var(--muted); font-size: 0.875rem;">📦 ${stock} ${i18n.t('in_stock_label')}</span>
           </div>
@@ -529,6 +531,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn.disabled) return;
+    if (submitBtn.disabled) return;
     const originalText = submitBtn.textContent;
     submitBtn.textContent = '⏳ Listing...';
     submitBtn.disabled = true;
@@ -559,7 +563,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const fileInput = document.getElementById('productImageFileInput');
         if (fileInput && fileInput.files[0]) {
           const images = await getValidImageDataUrls(fileInput);
-          imageUrl = fileInput.dataset.previewUrl || images[0];
+          const original = fileInput.files[0];
+          const preview = fileInput.dataset.previewUrl || images[0];
+          const cropped = new File([await (await fetch(preview)).blob()], original.name, {type:original.type});
+          const {uploadImage}=await import('../supabase.js');
+          imageUrl = await uploadImage(cropped,user.id,'products');
         }
       } else {
         // URL input
@@ -695,7 +703,7 @@ async function updateAuth() {
     logoutBtn.style.display = 'inline-block';
 
     // Update balance
-    const { data: userData } = await supabase.from('users').select('balance').eq('id', user.id).single();
+    const { data: userData } = await supabase.from('my_account').select('balance').eq('id', user.id).single();
     if (userData && balanceBadge) {
       balanceBadge.querySelector('span').textContent = `€${parseFloat(userData.balance).toFixed(2)}`;
     }
@@ -705,13 +713,8 @@ async function updateAuth() {
   }
 }
 
-document.getElementById('loginBtn').addEventListener('click', () => {
-  window.location.href = 'login.html';
-});
 
-document.getElementById('logoutBtn').addEventListener('click', async () => {
-  await supabase.auth.signOut();
-  updateAuth();
-});
+
+
 
 updateAuth();

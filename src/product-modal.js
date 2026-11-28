@@ -1,5 +1,6 @@
 // Product Modal Functionality
-import { supabase } from './supabase.js';
+import { supabase, addToFavorites, removeFromFavorites, isProductFavorited } from './supabase.js';
+import { NO_IMAGE } from './placeholder.js';
 import { showInfoModal } from './ui/modal.js';
 import { i18n } from './i18n.js';
 import { parseProductAttrs, getCategoryDisplayName, renderAttrBadges } from './category-fields.js';
@@ -25,7 +26,7 @@ export async function showProductModal(product) {
   if (product.seller_id) {
     const { data: seller } = await supabase
       .from('users')
-      .select('id, username, email, created_at')
+      .select('id, username, created_at')
       .eq('id', product.seller_id)
       .single();
     
@@ -45,9 +46,9 @@ export async function showProductModal(product) {
   }
   
   // Get product stats (likes/saves - we'll use a placeholder for now)
-  const productLikes = Math.floor(Math.random() * 50); // Placeholder
-  const productSaves = Math.floor(Math.random() * 30); // Placeholder
-  const productViews = Math.floor(Math.random() * 200) + 50; // Placeholder
+  const productLikes = Number(product.likes_count || 0); // Placeholder
+  const productSaves = Number(product.saves_count || 0); // Placeholder
+  const productViews = Number(product.views_count || 0); // Placeholder
   
   const conditionEmoji = {
     'new': '✨',
@@ -58,7 +59,7 @@ export async function showProductModal(product) {
   };
   
   const conditionText = product.condition ? product.condition.replace('_', ' ') : '';
-  const imageUrl = product.image_url || 'https://placehold.co/600x400/667eea/white?text=No+Image';
+  const imageUrl = product.image_url || NO_IMAGE;
   const price = formatListingPrice(product.price);
   const { description: cleanDescription, attrs } = parseProductAttrs(product.description || '');
   const categoryLabel = getCategoryDisplayName(product.category, i18n.lang);
@@ -76,13 +77,13 @@ export async function showProductModal(product) {
         <div class="modal-product-price">€${price}</div>
         
         <div class="modal-product-meta">
-          <span class="modal-badge" style="background: #dbeafe; color: #1e40af;">
+          <span class="modal-badge" style="background: #ccfbf1; color: #115e59;">
             ${conditionEmoji[product.condition] || '📦'} ${conditionText}
           </span>
           <span class="modal-badge" style="background: #fef3c7; color: #92400e;">
               📍 ${escapeHtml(product.location || 'Not specified')}
           </span>
-          <span class="modal-badge" style="background: #f3e8ff; color: #6b21a8;">
+          <span class="modal-badge" style="background: #ecfeff; color: #155e75;">
             📦 ${categoryLabel || 'other'}
           </span>
           ${product.stock > 0 
@@ -92,7 +93,7 @@ export async function showProductModal(product) {
         </div>
         
         <div class="modal-description">
-          ${expiry.hasExpiry ? `<p style="margin:0 0 0.75rem 0; font-size:0.875rem; font-weight:700; color:${expiry.isExpired ? '#ef4444' : '#3b82f6'};">${expiry.isExpired ? i18n.t('listing_expired') : `${i18n.t('listing_time_remaining')}: ${expiry.shortLabel}`}</p>` : ''}
+          ${expiry.hasExpiry ? `<p style="margin:0 0 0.75rem 0; font-size:0.875rem; font-weight:700; color:${expiry.isExpired ? '#ef4444' : '#0d9488'};">${expiry.isExpired ? i18n.t('listing_expired') : `${i18n.t('listing_time_remaining')}: ${expiry.shortLabel}`}</p>` : ''}
           ${attrBadges ? `<div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin:0 0 0.75rem 0;">${attrBadges}</div>` : ''}
           <h3 style="margin-bottom: 0.75rem; font-size: 1.125rem;">${i18n.t('modal_description')}</h3>
           <p>${escapeHtml(cleanDescription || i18n.t('no_description'))}</p>
@@ -142,10 +143,10 @@ export async function showProductModal(product) {
     
     <!-- Action Buttons -->
     <div class="modal-actions">
-      <button class="modal-btn modal-btn-secondary" onclick="toggleSaveProduct('${product.id}')">
+      <button class="modal-btn modal-btn-secondary" data-save-product onclick="toggleSaveProduct('${product.id}')">
         🔖 Save for Later
       </button>
-      <button class="modal-btn modal-btn-secondary" onclick="toggleLikeProduct('${product.id}')">
+      <button class="modal-btn modal-btn-secondary" data-like-product onclick="toggleLikeProduct('${product.id}')">
         ❤️ ${i18n.t('modal_like_product')}
       </button>
       ${(product.stock > 0 && !product.is_reserved && (!activeUser || product.seller_id !== activeUser.id)) ? `
@@ -189,15 +190,28 @@ window.openChatWithSeller = function(sellerId, productId) {
   window.location.href = `chat.html?seller=${sellerId}&product=${productId}`;
 };
 
-window.toggleSaveProduct = function(productId) {
-  // TODO: Implement save functionality
-  showInfoModal('Product saved! (Feature coming soon)', 'Saved');
-};
-
-window.toggleLikeProduct = function(productId) {
-  // TODO: Implement like functionality  
-  showInfoModal('Product liked! (Feature coming soon)', 'Liked');
-};
+const favoritePending = new Set();
+async function toggleModalFavorite(productId) {
+  if (favoritePending.has(productId)) return;
+  favoritePending.add(productId);
+  const buttons = [...document.querySelectorAll('[data-save-product], [data-like-product]')];
+  buttons.forEach(button => button.disabled = true);
+  try {
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error || !user) { window.location.href = 'login.html?redirect=' + encodeURIComponent(window.location.href); return; }
+    const saved = await isProductFavorited(user.id, productId);
+    if (saved) await removeFromFavorites(user.id, productId);
+    else await addToFavorites(user.id, productId);
+    buttons.forEach(button => {
+      button.classList.toggle('liked', !saved);
+      button.setAttribute('aria-pressed', String(!saved));
+      button.textContent = i18n.t(saved ? 'modal_like_product' : 'modal_unlike_product');
+    });
+  } catch (error) { await showInfoModal(error.message || i18n.t('favorite_update_failed'), i18n.t('admin_error')); }
+  finally { buttons.forEach(button => button.disabled = false); favoritePending.delete(productId); }
+}
+window.toggleSaveProduct = toggleModalFavorite;
+window.toggleLikeProduct = toggleModalFavorite;
 
 // Import checkout modal
 import { showCheckoutModal } from './checkout-modal.js';

@@ -5,9 +5,9 @@
 :root {
   --bg: #f8fafc;
   --fg: #0f172a;
-  --primary: #3b82f6;
-  --primary-dark: #2563eb;
-  --accent: #8b5cf6;
+  --primary: #0d9488;
+  --primary-dark: #0f766e;
+  --accent: #0e7490;
   --secondary: #f1f5f9;
   --muted: #64748b;
   --border: #e2e8f0;
@@ -18,7 +18,7 @@
   --text-primary: var(--fg);
   --bg-secondary: var(--secondary);
 
-  --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --gradient-primary: linear-gradient(135deg, #14b8a6 0%, #0f766e 100%);
   --gradient-success: linear-gradient(135deg, #10b981 0%, #059669 100%);
   --gradient-vibrant: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
   --gradient-blue: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
@@ -53,9 +53,9 @@ html[data-theme="light"],
 html.light {
   --bg: #f8fafc;
   --fg: #0f172a;
-  --primary: #3b82f6;
-  --primary-dark: #2563eb;
-  --accent: #8b5cf6;
+  --primary: #0d9488;
+  --primary-dark: #0f766e;
+  --accent: #0e7490;
   --secondary: #f1f5f9;
   --muted: #64748b;
   --border: #e2e8f0;
@@ -109,9 +109,9 @@ html[data-theme="dark"],
 html.dark {
   --bg: #0f172a;
   --fg: #f1f5f9;
-  --primary: #60a5fa;
-  --primary-dark: #3b82f6;
-  --accent: #a78bfa;
+  --primary: #2dd4bf;
+  --primary-dark: #0d9488;
+  --accent: #67e8f9;
   --secondary: #1e293b;
   --muted: #94a3b8;
   --border: #334155;
@@ -578,7 +578,7 @@ html[data-theme="dark"] .search-input:focus {
 .search-input:focus {
   border-color: var(--primary);
   background: var(--card-bg);
-  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 0 0 4px rgba(13,148,136, 0.1);
 }
 
 .category-select {
@@ -607,7 +607,7 @@ html[data-theme="dark"] .search-input:focus {
 
 .category-select:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 0 0 4px rgba(13,148,136, 0.1);
 }
 
 .navbar-actions {
@@ -1312,7 +1312,7 @@ html.light .btn-hero-secondary {
 .product-filters .filter-group select:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  box-shadow: 0 0 0 3px rgba(13,148,136, 0.15);
 }
 
 .filter-range {
@@ -2063,7 +2063,7 @@ html.light .hero-modern .stat-label {
 
 .chat-input-field:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 0 0 4px rgba(13,148,136, 0.1);
 }
 
 .btn-send {
@@ -2751,7 +2751,7 @@ html.dark .product-like-btn:hover {
  width: 80px;
  height: 80px;
  border-radius: 50%;
- background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+ background: linear-gradient(135deg, #14b8a6 0%, #0f766e 100%);
  display: flex;
  align-items: center;
  justify-content: center;
@@ -3095,8 +3095,8 @@ html[data-theme="dark"] .profile-review-form textarea {
 }
 
 .badge-topup {
-  background: #dbeafe;
-  color: #1e40af;
+  background: #ccfbf1;
+  color: #115e59;
 }
 
 .badge-fee {
@@ -3322,7 +3322,7 @@ html[data-theme="dark"] .profile-review-form textarea {
 .admin-filters-enhanced select:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 0 0 3px rgba(13,148,136, 0.1);
 }
 
 .btn-sm {
@@ -3422,14 +3422,14 @@ html[data-theme="dark"] .profile-review-form textarea {
 }
 
 .btn-info {
-  background: #3b82f6;
+  background: #0d9488;
   color: white;
-  border: 2px solid #3b82f6;
+  border: 2px solid #0d9488;
 }
 
 .btn-info:hover {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: #0f766e;
+  border-color: #0f766e;
 }
 
 /* =======================================================
@@ -3505,15 +3505,15 @@ html.dark .btn-warning:hover {
 
 html[data-theme="dark"] .btn-info,
 html.dark .btn-info {
-  background: #3b82f6 !important;
+  background: #0d9488 !important;
   color: white !important;
-  border-color: #3b82f6 !important;
+  border-color: #0d9488 !important;
 }
 
 html[data-theme="dark"] .btn-info:hover,
 html.dark .btn-info:hover {
-  background: #2563eb !important;
-  border-color: #2563eb !important;
+  background: #0f766e !important;
+  border-color: #0f766e !important;
 }
 
 html[data-theme="dark"] .btn-sm,
@@ -3643,7 +3643,7 @@ html.dark .badge-admin {
 html[data-theme="dark"] .badge-user,
 html.dark .badge-user {
   background: #1e3a5f !important;
-  color: #93c5fd !important;
+  color: #5eead4 !important;
 }
 
 html[data-theme="dark"] .badge-seller,
@@ -3667,7 +3667,7 @@ html.dark .badge-sale {
 html[data-theme="dark"] .badge-topup,
 html.dark .badge-topup {
   background: #1e3a5f !important;
-  color: #93c5fd !important;
+  color: #5eead4 !important;
 }
 
 html[data-theme="dark"] .badge-fee,
@@ -3721,13 +3721,13 @@ html.dark .badge-success {
 
 html[data-theme="dark"] .badge-info,
 html.dark .badge-info {
-  background: rgba(59, 130, 246, 0.2) !important;
-  color: #93c5fd !important;
+  background: rgba(13,148,136, 0.2) !important;
+  color: #5eead4 !important;
 }
 
 html[data-theme="dark"] .badge-primary,
 html.dark .badge-primary {
-  background: rgba(99, 102, 241, 0.2) !important;
+  background: rgba(13,148,136, 0.2) !important;
   color: #a5b4fc !important;
 }
 
@@ -3815,15 +3815,15 @@ html.light .btn-warning:hover {
 
 html[data-theme="light"] .btn-info,
 html.light .btn-info {
-  background: #3b82f6 !important;
+  background: #0d9488 !important;
   color: white !important;
-  border-color: #3b82f6 !important;
+  border-color: #0d9488 !important;
 }
 
 html[data-theme="light"] .btn-info:hover,
 html.light .btn-info:hover {
-  background: #2563eb !important;
-  border-color: #2563eb !important;
+  background: #0f766e !important;
+  border-color: #0f766e !important;
   color: white !important;
 }
 
@@ -4172,8 +4172,8 @@ html.light .badge-sale {
 
 html[data-theme="light"] .badge-topup,
 html.light .badge-topup {
-  background: #dbeafe !important;
-  color: #1e40af !important;
+  background: #ccfbf1 !important;
+  color: #115e59 !important;
 }
 
 html[data-theme="light"] .badge-fee,
@@ -4382,13 +4382,13 @@ html.light .badge-inactive {
 }
 
 .badge-info {
-  background: #dbeafe;
-  color: #1e40af;
+  background: #ccfbf1;
+  color: #115e59;
 }
 
 .badge-primary {
-  background: #e0e7ff;
-  color: #3730a3;
+  background: #ccfbf1;
+  color: #115e59;
 }
 
 .badge-danger {
@@ -4664,16 +4664,16 @@ html[data-theme="dark"] .form-input::placeholder {
 
 .info-box {
   padding: 1rem;
-  background: #dbeafe;
-  color: #1e40af;
+  background: #ccfbf1;
+  color: #115e59;
   border-radius: var(--radius-sm);
   margin-top: 1rem;
 }
 
 html.dark .info-box,
 html[data-theme="dark"] .info-box {
-  background: rgba(59, 130, 246, 0.15);
-  color: #93c5fd;
+  background: rgba(13,148,136, 0.15);
+  color: #5eead4;
 }
 
 .info-box strong {
@@ -4683,7 +4683,7 @@ html[data-theme="dark"] .info-box {
 
 html.dark .info-box strong,
 html[data-theme="dark"] .info-box strong {
-  color: #93c5fd;
+  color: #5eead4;
 }
 
 .info-box p {
@@ -4693,7 +4693,7 @@ html[data-theme="dark"] .info-box strong {
 
 html.dark .info-box p,
 html[data-theme="dark"] .info-box p {
-  color: #bfdbfe;
+  color: #99f6e4;
 }
 
 .shipping-carriers {
@@ -4853,12 +4853,12 @@ html[data-theme="dark"] .info-box p {
 
 .carrier-service-option:hover {
   border-color: var(--primary);
-  background: rgba(96, 165, 250, 0.05);
+  background: rgba(45,212,191, 0.05);
 }
 
 .carrier-service-option.selected {
   border-color: var(--primary);
-  background: rgba(96, 165, 250, 0.1);
+  background: rgba(45,212,191, 0.1);
 }
 
 .carrier-service-option input[type="radio"] {
@@ -5329,7 +5329,7 @@ main .chat-input-field:focus,
 main .form-input:focus {
   outline: none;
   border-color: var(--primary) !important;
-  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.14) !important;
+  box-shadow: 0 0 0 4px rgba(13,148,136, 0.14) !important;
 }
 
 main input::placeholder,
@@ -6312,4 +6312,137 @@ input, select, textarea { min-width: 0; }
 @media (max-width: 520px) {
   .carrier-detail-panel { padding: 1rem; }
   .carrier-detail-header a { flex-basis: 100%; }
+}
+
+/* =======================================================
+   VENDLY TEAL REFRESH (2026-11)
+   One brand colour (teal), readable hero text, visible focus,
+   calmer cards. Kept at the end so it wins over older rules.
+   ======================================================= */
+:root,
+html[data-theme="light"],
+html.light {
+  --primary: #0d9488;
+  --primary-dark: #0f766e;
+  --accent: #0e7490;
+  --gradient-primary: linear-gradient(135deg, #0f9b8e 0%, #0f766e 100%);
+  --ring: 0 0 0 3px rgba(13, 148, 136, 0.35);
+}
+html[data-theme="dark"],
+html.dark {
+  --primary: #2dd4bf;
+  --primary-dark: #14b8a6;
+  --accent: #67e8f9;
+  --gradient-primary: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+  --ring: 0 0 0 3px rgba(45, 212, 191, 0.4);
+}
+
+/* Hero: white text on teal in both themes (the global light-theme "p { color: fg }" made it dark) */
+.hero-modern {
+  background:
+    radial-gradient(1200px 500px at 15% -10%, rgba(255, 255, 255, 0.14), transparent 60%),
+    var(--gradient-primary);
+}
+html .hero-modern .hero-title,
+html .hero-modern .hero-subtitle,
+html .hero-modern .hero-badge,
+html .hero-modern .stat-value,
+html .hero-modern .stat-label {
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+}
+html .hero-modern .hero-subtitle { opacity: 0.92; }
+.hero-badge { background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.22); }
+
+/* Keyboard focus is always visible */
+:where(a, button, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  box-shadow: var(--ring);
+}
+
+/* Feature cards: one teal tile with a line icon */
+.feature-icon {
+  background: rgba(13, 148, 136, 0.1);
+  color: var(--primary);
+  box-shadow: none;
+  border: 1px solid rgba(13, 148, 136, 0.18);
+}
+html.dark .feature-icon,
+html[data-theme="dark"] .feature-icon {
+  background: rgba(45, 212, 191, 0.12);
+  border-color: rgba(45, 212, 191, 0.25);
+}
+
+/* Product cards: photo fills its frame, card lifts slightly, price stands out */
+.product-card-modern {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+@media (hover: hover) {
+  .product-card-modern:hover {
+    transform: translateY(-2px);
+    border-color: rgba(13, 148, 136, 0.35);
+    box-shadow: var(--shadow-md);
+  }
+  .product-card-modern:hover .product-image { transform: scale(1.03); }
+}
+.product-image-container { aspect-ratio: 4 / 3; height: auto !important; }
+.product-image { object-fit: cover; transition: transform 0.3s ease; }
+.product-price .price-amount,
+.product-price .price-currency { color: var(--fg); font-weight: 800; }
+.product-category {
+  background: rgba(13, 148, 136, 0.1);
+  color: var(--primary-dark);
+}
+html.dark .product-category,
+html[data-theme="dark"] .product-category { color: var(--primary); }
+
+/* Buttons: one solid teal primary, darker on hover, pressed on click */
+.btn-sell,
+.btn-buy-now,
+.btn-filter-apply,
+.btn-login {
+  background: var(--primary-dark);
+  color: #fff;
+}
+.btn-sell:hover,
+.btn-buy-now:hover,
+.btn-filter-apply:hover,
+.btn-login:hover { filter: brightness(0.94); }
+:where(.btn-sell, .btn-buy-now, .btn-filter-apply, .btn-login, .btn-hero-primary, .btn-hero-secondary):active {
+  transform: translateY(1px) scale(0.99);
+}
+
+/* Phones: the long filter panel folds behind its header */
+@media (max-width: 768px) {
+  .product-filters-header { cursor: pointer; position: relative; padding-right: 2.5rem; }
+  .product-filters-header::after {
+    content: "";
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-75%) rotate(45deg);
+    transition: transform 0.2s ease;
+    opacity: 0.6;
+  }
+  .product-filters.open .product-filters-header::after { transform: translateY(-25%) rotate(-135deg); }
+  .product-filters:not(.open) .product-filters-body { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card-modern,
+  .product-image { transition: none; }
+  .product-card-modern:hover,
+  .product-card-modern:hover .product-image { transform: none; }
+}
+
+/* Form fields that reuse .chat-input-field inside a column form (login, reset, resend
+   verification) were squeezed to 0 width by the chat row rule ".chat-input-field { width: 0 }". */
+:is(form, div)[style*="flex-direction: column"] > .chat-input-field {
+  width: 100%;
+  flex: 0 0 auto;
 }

@@ -3,6 +3,7 @@
 // =======================================
 
 import { supabase, logoutUser } from './supabase.js';
+import { NO_IMAGE } from './placeholder.js';
 import { isPasswordRecovery } from './auth-navigation.js';
 
 // Expose to window for debugging convenience (best-effort)
@@ -114,7 +115,7 @@ function renderExpiryBadge(product) {
   const label = expiry.status === 'ending_soon'
     ? i18n.t('listing_expires_today')
     : `${i18n.t('listing_time_remaining')}: ${expiry.shortLabel}`;
-  return `<span style="display:inline-flex;align-items:center;gap:0.35rem;padding:0.35rem 0.6rem;border-radius:999px;background:rgba(59,130,246,0.12);color:#3b82f6;font-size:0.75rem;font-weight:700;">⏳ ${label}</span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:0.35rem;padding:0.35rem 0.6rem;border-radius:999px;background:rgba(13,148,136,0.12);color:#0d9488;font-size:0.75rem;font-weight:700;">⏳ ${label}</span>`;
 }
 
 // ============================
@@ -290,7 +291,7 @@ export async function updateNavbarAuth(sessionParam) {
             
             // Try id first with short timeout
             let result = await Promise.race([
-              supabase.from('users').select('balance, role').eq('id', user.id).maybeSingle(),
+              supabase.from('my_account').select('balance, role').eq('id', user.id).maybeSingle(),
               new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500))
             ]);
             
@@ -320,7 +321,7 @@ export async function updateNavbarAuth(sessionParam) {
             // Try email as fallback
             if (user?.email) {
               result = await Promise.race([
-                supabase.from('users').select('balance, role').eq('email', user.email).maybeSingle(),
+                supabase.from('my_account').select('balance, role').eq('email', user.email).maybeSingle(),
                 new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500))
               ]);
               
@@ -458,8 +459,9 @@ export async function updateNavbarAuth(sessionParam) {
     if (balanceBadge) balanceBadge.style.display = 'none';
 
     if (sellBtn) {
-      sellBtn.style.opacity = '0.6';
-      sellBtn.style.pointerEvents = 'none';
+      // Keep "Sell" usable when logged out: its click handler sends the visitor to login.
+      sellBtn.style.opacity = '1';
+      sellBtn.style.pointerEvents = 'auto';
     }
     if (settingsBtn) {
       settingsBtn.style.display = 'none';
@@ -772,7 +774,9 @@ function initializeNavigation() {
       hamburgerBtn.setAttribute('aria-expanded', isActive ? 'true' : 'false');
       // Lock body scroll when menu open on small screens
       if (isActive && window.innerWidth <= 1024) {
-        document.body.style.overflow = 'hidden'; document.documentElement.style.overflow = 'hidden';
+        // Lock only <html>: hiding <body> overflow too turns body into its own scroll box,
+        // which unsticks the sticky navbar and leaves the open menu off screen when scrolled.
+        document.documentElement.style.overflow = 'hidden';
       } else {
         document.body.style.overflow = ''; document.documentElement.style.overflow = '';
       }
@@ -813,6 +817,22 @@ function initializeNavigation() {
 // PAGE-SPECIFIC FUNCTIONS
 // ============================
 
+// Human labels for stored values: "riga" -> "Rīga", "like_new" -> "Kā jauns" (falls back to a capitalised value).
+function getLocationLabel(value) {
+  if (!value) return '';
+  const key = 'location_' + String(value).toLowerCase();
+  const label = i18n.t ? i18n.t(key) : key;
+  if (label && label !== key) return label.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+  const v = String(value);
+  return v.charAt(0).toUpperCase() + v.slice(1);
+}
+
+function getConditionLabel(value) {
+  const key = 'condition_' + value + '_text';
+  const label = i18n.t ? i18n.t(key) : key;
+  return label && label !== key ? label : String(value).replace(/_/g, ' ');
+}
+
 // Global function for showing user profiles
 async function showUserProfile(userId) {
   try {
@@ -823,7 +843,7 @@ async function showUserProfile(userId) {
     // Get user profile
     const { data: user } = await supabase
       .from('users')
-      .select('*')
+      .select('id,username,avatar_url,bio,what_i_sell,created_at')
       .eq('id', userId)
       .single();
 
@@ -867,11 +887,11 @@ async function showUserProfile(userId) {
           .eq('seller_id', userId)
           .maybeSingle();
         hasReviewed = !!existingReview;
-        canReview = !hasReviewed;
+        const {data: purchases,error: purchaseError}=await supabase.from('orders').select('id').eq('buyer_id',currentUser.id).eq('seller_id',userId).eq('status','completed').eq('escrow_released',true).limit(1);
+        canReview = !hasReviewed && !purchaseError && !!purchases?.length;
       } catch (e) {
         console.warn('Could not check existing review:', e);
-        // If reviews table doesn't exist yet, allow review attempt (insert will fail with clear error)
-        canReview = true;
+        canReview = false;
       }
     }
 
@@ -900,7 +920,7 @@ async function showUserProfile(userId) {
         <div class="profile-products">
           ${products?.map(product => `
             <div class="profile-product-card">
-              <img src="${escapeHtml(product.image_url || 'https://placehold.co/200x150/667eea/white?text=No+Image')}" alt="${escapeHtml(product.name)}" class="profile-product-image">
+              <img src="${escapeHtml(product.image_url || NO_IMAGE)}" alt="${escapeHtml(product.name)}" class="profile-product-image">
               <div class="profile-product-info">
                 <h4 class="profile-product-name">${escapeHtml(product.name)}</h4>
                 <div class="profile-product-price">€${formatListingPrice(product.price)}</div>
@@ -1014,7 +1034,7 @@ async function showUserProfile(userId) {
 
 // Index page functions
 async function initializeIndexPage() {
-  if (!document.querySelector('.product-grid-modern')) return;
+  if (!document.querySelector('.product-grid-modern') || !document.querySelector('.hero-modern')) return;
 
 
   // Stats updater
@@ -1512,13 +1532,13 @@ async function initializeIndexPage() {
     grid.innerHTML = '';
 
     productsToRender.forEach(product => {
-      const imageUrl = product.image_url || 'https://placehold.co/300x200/667eea/white?text=No+Image';
+      const imageUrl = product.image_url || NO_IMAGE;
       const price = formatListingPrice(product.price);
       const stock = product.stock != null ? product.stock : 0;
       const categoryText = escapeHtml(getCategoryDisplayName(product.category || 'other', i18n.lang));
       const nameText = escapeHtml(product.name || 'Unnamed Product');
-      const locationText = escapeHtml(product.location || '');
-      const conditionText = product.condition ? product.condition.replace('_', ' ') : '';
+      const locationText = escapeHtml(getLocationLabel(product.location));
+      const conditionText = product.condition ? escapeHtml(getConditionLabel(product.condition)) : '';
       const likesCount = parseInt(product.likes_count || 0);
       const viewsCount = parseInt(product.views_count || 0);
       const isLiked = userFavoritesSet.has(product.id);
@@ -1572,7 +1592,7 @@ async function initializeIndexPage() {
 
       card.innerHTML = `
         <div class="product-image-container">
-          <img src="${escapeHtml(imageUrl)}" alt="${nameText}" class="product-image" onerror="this.src='https://placehold.co/300x200/667eea/white?text=No+Image'">
+          <img src="${escapeHtml(imageUrl)}" alt="${nameText}" class="product-image" onerror="this.onerror=null;this.src='${NO_IMAGE}'">
           <button type="button" class="product-like-btn ${isLiked ? 'liked' : ''}" data-id="${escapeHtml(product.id)}" aria-label="${i18n.t('like_product_aria')}">
             <svg width="20" height="20" fill="${isLiked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"></path>
@@ -1587,11 +1607,11 @@ async function initializeIndexPage() {
         <div class="product-info">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
             <span class="product-category">${categoryText}</span>
-            ${conditionText ? `<span style="background: #dbeafe; color: #1e40af; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 500;">${conditionEmoji[product.condition]} ${conditionText}</span>` : ''}
+            ${conditionText ? `<span style="background: #ccfbf1; color: #115e59; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 500;">${conditionEmoji[product.condition]} ${conditionText}</span>` : ''}
           </div>
           <h3 class="product-name">${nameText}</h3>
           <div class="product-seller" style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
-            <div class="seller-avatar" style="width:24px; height:24px; border-radius:50%; background:linear-gradient(135deg,#667eea,#764ba2); display:flex; align-items:center; justify-content:center; font-size:12px; color:white; font-weight:600; cursor:pointer;" onclick="event.stopPropagation(); showUserProfile('${product.seller_id}')">
+            <div class="seller-avatar" style="width:24px; height:24px; border-radius:50%; background:linear-gradient(135deg,#14b8a6,#0f766e); display:flex; align-items:center; justify-content:center; font-size:12px; color:white; font-weight:600; cursor:pointer;" onclick="event.stopPropagation(); showUserProfile('${product.seller_id}')">
               \ud83d\udc64
             </div>
             <span class="seller-name" style="font-size:0.875rem; color:var(--muted); cursor:pointer;" onclick="event.stopPropagation(); showUserProfile('${product.seller_id}')">
@@ -1620,7 +1640,7 @@ async function initializeIndexPage() {
           </div>
           ${canManage ? `
             <div class="product-management-actions" style="display: flex; gap: 0.5rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border);">
-              <button class="btn-edit-product" data-product-id="${escapeHtml(product.id)}" style="flex: 1; padding: 0.5rem; background: #3b82f6; color: white; border: none; border-radius: 6px; font-size: 0.875rem; cursor: pointer; font-weight: 500; transition: background 0.2s;">
+              <button class="btn-edit-product" data-product-id="${escapeHtml(product.id)}" style="flex: 1; padding: 0.5rem; background: #0d9488; color: white; border: none; border-radius: 6px; font-size: 0.875rem; cursor: pointer; font-weight: 500; transition: background 0.2s;">
                 \u270f\ufe0f Edit
               </button>
               <button class="btn-delete-product" data-product-id="${escapeHtml(product.id)}" style="flex: 1; padding: 0.5rem; background: #ef4444; color: white; border: none; border-radius: 6px; font-size: 0.875rem; cursor: pointer; font-weight: 500; transition: background 0.2s;">
@@ -1848,7 +1868,7 @@ async function initializeIndexPage() {
     };
     
     const conditionText = product.condition ? product.condition.replace('_', ' ') : '';
-    const imageUrl = product.image_url || 'https://placehold.co/600x400/667eea/white?text=No+Image';
+    const imageUrl = product.image_url || NO_IMAGE;
     const price = formatListingPrice(product.price);
     const { description: cleanDescription, attrs } = parseProductAttrs(product.description || '');
     const categoryLabel = getCategoryDisplayName(product.category, i18n.lang);
@@ -1866,13 +1886,13 @@ async function initializeIndexPage() {
           <div class="modal-product-price">€${price}</div>
           
           <div class="modal-product-meta">
-            <span class="modal-badge" style="background: #dbeafe; color: #1e40af;">
+            <span class="modal-badge" style="background: #ccfbf1; color: #115e59;">
               ${conditionEmoji[product.condition] || '📦'} ${escapeHtml(conditionText)}
             </span>
             <span class="modal-badge" style="background: #fef3c7; color: #92400e;">
               📍 ${escapeHtml(product.location) || (i18n.t ? i18n.t('not_specified') : 'Not specified')}
             </span>
-            <span class="modal-badge" style="background: #f3e8ff; color: #6b21a8;">
+            <span class="modal-badge" style="background: #ecfeff; color: #155e75;">
               📦 ${escapeHtml(categoryLabel) || 'other'}
             </span>
             ${product.stock > 0 
@@ -1909,7 +1929,7 @@ async function initializeIndexPage() {
             ${sellerData?.username ? sellerData.username.charAt(0).toUpperCase() : '?'}
           </div>
           <div class="modal-seller-info">
-            <h3 id="modalSellerName" style="cursor:pointer; color:#3b82f6;">${escapeHtml(sellerData?.username) || (i18n.t ? i18n.t('unknown_seller') : 'Unknown Seller')}</h3>
+            <h3 id="modalSellerName" style="cursor:pointer; color:#0d9488;">${escapeHtml(sellerData?.username) || (i18n.t ? i18n.t('unknown_seller') : 'Unknown Seller')}</h3>
             <div class="modal-seller-rating" id="modalSellerRating">
               ${'⭐'.repeat(Math.floor(sellerRating))} ${sellerRating}/5 (${sellerReviews} reviews)
             </div>
@@ -1947,7 +1967,7 @@ async function initializeIndexPage() {
       try {
         const [sellerResult, reviewsResult, likesResult] = await Promise.all([
           product.seller_id
-            ? supabase.from('users').select('id, username, email, created_at').eq('id', product.seller_id).maybeSingle()
+            ? supabase.from('users').select('id, username, created_at').eq('id', product.seller_id).maybeSingle()
             : Promise.resolve({ data: null }),
           product.seller_id
             ? supabase.from('reviews').select('rating').eq('seller_id', product.seller_id)
@@ -2476,7 +2496,7 @@ async function initializeIndexPage() {
               </div>
               
               <div style="display: flex; gap: 1rem; margin-top: 1rem;">
-                <button type="submit" style="flex: 1; padding: 0.75rem; background: #3b82f6; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                <button type="submit" style="flex: 1; padding: 0.75rem; background: #0d9488; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
                   💾 Save Changes
                 </button>
                 <button type="button" onclick="closeEditModal()" style="flex: 1; padding: 0.75rem; background: #e5e7eb; color: #374151; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
@@ -2598,7 +2618,7 @@ function initializeSettingsPage() {
          return;
        }
 
-       const resp = await supabase.from('users').select('*').eq('id', user.id).single();
+       const resp = await supabase.from('my_account').select('*').eq('id', user.id).single();
        if (resp.error) {
          console.error('Error loading user settings:', resp.error);
          return;
@@ -2711,12 +2731,12 @@ function initializeSettingsPage() {
        if (products && products.length > 0) {
          container.innerHTML = products.map(product => `
            <div class="product-card-modern" style="margin:0; display:flex; align-items:center; gap:1rem; padding:1rem;">
-             <img src="${escapeHtml(product.image_url || 'https://placehold.co/80x60/667eea/white?text=No+Image')}" alt="${escapeHtml(product.name)}" style="width:80px; height:60px; object-fit:cover; border-radius:8px;">
+             <img src="${escapeHtml(product.image_url || NO_IMAGE)}" alt="${escapeHtml(product.name)}" style="width:80px; height:60px; object-fit:cover; border-radius:8px;">
              <div style="flex:1;">
                <h4 style="margin:0 0 0.5rem 0; font-size:1rem;">${escapeHtml(product.name)}</h4>
                <div style="font-size:0.875rem; color:var(--muted);">€${formatListingPrice(product.price)} • ${product.stock} in stock</div>
              </div>
-             <button class="btn-edit-product" data-product-id="${product.id}" style="padding:0.5rem; background:#3b82f6; color:white; border:none; border-radius:6px; cursor:pointer;">Edit</button>
+             <button class="btn-edit-product" data-product-id="${product.id}" style="padding:0.5rem; background:#0d9488; color:white; border:none; border-radius:6px; cursor:pointer;">Edit</button>
            </div>
          `).join('');
        } else {
@@ -3130,7 +3150,7 @@ function initializeSettingsPage() {
            <h2 style="margin-bottom: 1.5rem; color: var(--text-primary); text-align: center;">Profile Preview</h2>
            <div style="text-align: center; padding: 2rem;">
              <div style="position: relative; width: 120px; margin: 0 auto 1rem;">
-               <div style="width: 120px; height: 120px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; font-size: 3rem; color: white; font-weight: 700; overflow: hidden; margin: 0 auto;">
+               <div style="width: 120px; height: 120px; border-radius: 50%; background: linear-gradient(135deg, #14b8a6 0%, #0f766e 100%); display: flex; align-items: center; justify-content: center; font-size: 3rem; color: white; font-weight: 700; overflow: hidden; margin: 0 auto;">
                  ${avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">` : `<span>${username.charAt(0).toUpperCase()}</span>`}
                </div>
              </div>
@@ -3241,7 +3261,7 @@ function initializeBalancePage() {
       const user = data ? data.user : null;
       if (!user) return;
 
-      const resp = await supabase.from('users').select('balance').eq('id', user.id).single();
+      const resp = await supabase.from('my_account').select('balance').eq('id', user.id).single();
       const el = document.getElementById('currentBalance');
       if (!resp.error && resp.data) {
         const balance = parseFloat(resp.data.balance || 0);
@@ -3323,10 +3343,20 @@ function initializeBalancePage() {
 document.addEventListener('DOMContentLoaded', async () => {
   // Navigation must respond before any network requests complete.
   initializeNavigation();
+  initializeAuth();
+
+  // Theme and language are local, so apply them before any network wait:
+  // otherwise the page shows English or empty text for a moment.
+  themeManager.init();
+  initializeLanguage();
 
   // Load global platform settings first (banner + feature toggles)
+  // Capped at 2.5 s so a slow network never keeps the loading screen up.
   try {
-    await loadAndApplyPlatformSettings();
+    await Promise.race([
+      loadAndApplyPlatformSettings(),
+      new Promise(resolve => setTimeout(resolve, 2500))
+    ]);
   } catch (e) {
     // Non-blocking
   }
@@ -3340,17 +3370,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   } catch (e) {}
 
-  // Initialize common functionality
-  initializeAuth();
-  // Theme is initialized automatically by theme.js
-  themeManager.init(); // Ensure it's initialized
-  initializeLanguage();
-
   // Initialize page-specific functionality
   // These functions already guard by checking for page-specific elements
-  initializeIndexPage();
-  initializeSellPage();
-  initializeLoginPage();
+  try {
+    initializeIndexPage();
+    initializeSellPage();
+    initializeLoginPage();
+  } finally {
+    // Page is wired up: lift the loading screen (see VENDLY LOADER in each page's <head>).
+    try { window.vendlyReady?.(); } catch (e) {}
+  }
   // Settings, registration, and balance each have their own page module.
   // Binding the legacy handlers too submits registrations and deposits twice.
   });

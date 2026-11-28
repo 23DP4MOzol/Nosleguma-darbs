@@ -1,3 +1,5 @@
+import { marketplaceAction } from './marketplace-api.js';
+import { NO_IMAGE } from './placeholder.js';
 // Checkout Modal with Delivery Options and Logistics Integration
 import { supabase, getCurrentUser } from './supabase.js';
 import { escapeHtml } from './html.js';
@@ -65,7 +67,7 @@ function createCheckoutModal() {
 // ============================
 function renderCheckoutModal(product) {
   const content = document.getElementById('checkoutContent');
-  const productImage = product.images?.[0] || product.image_url || 'https://placehold.co/150x150/667eea/white?text=No+Image';
+  const productImage = product.images?.[0] || product.image_url || NO_IMAGE;
   const price = parseFloat(product.price).toFixed(2);
 
   content.innerHTML = `
@@ -425,7 +427,7 @@ window.proceedToPayment = async function() {
 
     // Validate inputs
     const quantity = parseInt(document.getElementById('checkoutQuantity').value);
-    if (quantity < 1 || quantity > currentCheckoutProduct.stock) {
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > currentCheckoutProduct.stock) {
       await showInfoModal('Invalid quantity', 'Validation Error');
       return;
     }
@@ -494,15 +496,16 @@ window.proceedToPayment = async function() {
     document.getElementById('checkoutPayBtn').textContent = 'Creating order...';
 
     // Create order
-    const { data, error } = await supabase.rpc('create_order_from_product', {
-      p_product_id: currentCheckoutProduct.id,
-      p_buyer_id: currentUser.id,
-      p_quantity: quantity,
-      p_delivery_method: selectedDeliveryMethod,
-      p_delivery_details: deliveryDetails
-    });
-
-    if (error) throw error;
+    const data = await marketplaceAction('checkout', {
+      product_id: currentCheckoutProduct.id, quantity, delivery_method: selectedDeliveryMethod,
+      meetup_location: deliveryDetails.meetup_location, meetup_date: deliveryDetails.meetup_date,
+      buyer_notes: deliveryDetails.notes || '', shipping_carrier: deliveryDetails.carrier,
+      shipping_service: deliveryDetails.service, shipping_country: deliveryDetails.country,
+      shipping_address: deliveryDetails.address || deliveryDetails.parcel_locker_address,
+      shipping_city: deliveryDetails.city, shipping_postal_code: deliveryDetails.postal_code,
+      recipient_name: deliveryDetails.recipient_name, recipient_phone: deliveryDetails.recipient_phone,
+      parcel_locker_id: deliveryDetails.parcel_locker_id
+    }, 'checkout:' + currentCheckoutProduct.id);
 
     if (data.success) {
       await showInfoModal('Order created successfully! Redirecting to payment...', 'Success');
@@ -518,6 +521,7 @@ window.proceedToPayment = async function() {
     document.getElementById('checkoutPayBtn').disabled = false;
     document.getElementById('checkoutPayBtn').textContent = 'Proceed to Payment';
   }
+  finally { button.disabled = false; }
 };
 
 // ============================

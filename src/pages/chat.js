@@ -171,26 +171,9 @@ async function checkAuth() {
 
 langSelect?.addEventListener('change', (e) => i18n.setLang(e.target.value));
 
-if (loginBtn && !loginBtn._hasHandler) {
-  loginBtn.addEventListener('click', (e) => {
-    e.preventDefault();
-    window.location.href = 'login.html';
-  });
-  loginBtn._hasHandler = true;
-}
 
-if (logoutBtn && !logoutBtn._hasHandler) {
-  logoutBtn.addEventListener('click', async (e) => {
-    e?.preventDefault();
-    try {
-      await supabase.auth.signOut();
-    } catch (error) {
-      console.warn('Sign out failed', error);
-    }
-    window.location.href = 'index.html';
-  });
-  logoutBtn._hasHandler = true;
-}
+
+
 
 
 async function loadUser() {
@@ -208,7 +191,7 @@ async function loadUser() {
 
   try {
     const { data } = await supabase
-      .from('users')
+      .from('my_account')
       .select('id, username, balance, role')
       .eq('id', user.id)
       .maybeSingle();
@@ -811,6 +794,7 @@ async function ensureSupportTicketAndSession(seedMessage = '') {
 async function sendConversationMessage() {
   const text = messageInput.value.trim();
   if (!text && !selectedAttachment) return;
+  if (text.length > 10000) throw new Error(t('message_too_long'));
   if (!activeThread?.conversation) return;
 
   const attachment = await uploadSelectedAttachment();
@@ -866,6 +850,8 @@ async function sendSupportMessage() {
 }
 
 sendBtn?.addEventListener('click', async () => {
+  if (sendBtn.disabled) return;
+  sendBtn.disabled = true;
   try {
     if (!activeThread) return;
     if (activeThread.kind === 'support') await sendSupportMessage();
@@ -873,7 +859,7 @@ sendBtn?.addEventListener('click', async () => {
   } catch (error) {
     console.error('Failed to send chat message', error);
     await showInfoModal(`${t('chat_failed_send_message')}: ${error.message || error}`, t('admin_error'));
-  }
+  } finally { sendBtn.disabled = false; }
 });
 
 messageInput?.addEventListener('keydown', (e) => {

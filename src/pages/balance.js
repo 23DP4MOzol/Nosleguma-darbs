@@ -1,3 +1,4 @@
+import { requestWalletOperation, validateMoney } from '../marketplace-api.js';
 import { supabase } from '../supabase.js';
 import { i18n } from '../i18n.js';
 import { themeManager } from '../theme.js';
@@ -204,7 +205,7 @@ async function loadUser() {
 
     // Fire a fresh query to ensure we have the latest data
     try {
-      const { data, error } = await supabase.from('users').select('id, balance, role').eq('id', user.id).maybeSingle();
+      const { data, error } = await supabase.from('my_account').select('id, balance, role').eq('id', user.id).maybeSingle();
       if (error) console.warn('Error fetching user balance:', error);
       if (data) {
         const balance = parseFloat(data.balance || 0);
@@ -235,14 +236,9 @@ async function loadUser() {
   }
 }
 
-loginBtn.addEventListener('click', async () => {
-  window.location.href = 'login.html';
-});
 
-logoutBtn.addEventListener('click', async () => {
-  await supabase.auth.signOut();
-  window.location.href = 'index.html';
-});
+
+
 
 // ============================
 // Add Funds / Withdraw
@@ -346,70 +342,29 @@ if (!withdrawBtn) {
   fundControls?.appendChild(withdrawBtn);
 }
 
-// Deposit (Add Funds) handler - uses addBalance from supabase.js
 const addFundsBtn = document.getElementById('addFundsBtn');
-if (addFundsBtn) {
-  addFundsBtn.addEventListener('click', async () => {
-    const amount = validateFundAmount(true);
-    if (!amount) return;
-
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { await showInfoModal(i18n.t('loginFirst'), 'Error'); return; }
-
-    try {
-      // Import addBalance function from supabase.js
-      const { addBalance } = await import('../supabase.js');
-      await addBalance(user.id, amount, `Balance top-up (${selectedPaymentMethod})`);
-      await loadUser();
-      document.getElementById('fundAmount').value = '';
-      await showInfoModal(i18n.t('deposit_success'), 'Success');
-    } catch (err) {
-      console.error('Error adding funds:', err);
-      await showInfoModal('Failed to add funds: ' + (err.message || err), 'Error');
-    }
-  });
+let walletBusy = false;
+async function submitWallet(kind) {
+  if (walletBusy) return;
+  walletBusy = true;
+  if (addFundsBtn) addFundsBtn.disabled = true;
+  if (withdrawBtn) withdrawBtn.disabled = true;
+  try {
+    const amount = validateMoney(document.getElementById('fundAmount').value);
+    await requestWalletOperation(kind, amount);
+    document.getElementById('fundAmount').value = '';
+    if (kind === 'withdraw') await showInfoModal(i18n.t('withdrawal_requested'), i18n.t('notifications_title'));
+    await loadUser();
+  } catch (error) {
+    await showInfoModal(error.message || i18n.t('payment_backend_required'), i18n.t('admin_error'));
+  } finally {
+    walletBusy = false;
+    if (addFundsBtn) addFundsBtn.disabled = false;
+    if (withdrawBtn) withdrawBtn.disabled = false;
+  }
 }
-
-// Withdraw handler - uses updateBalance from supabase.js
-if (withdrawBtn) {
-  withdrawBtn.addEventListener('click', async () => {
-    const amount = parseFloat(document.getElementById('fundAmount').value);
-    if (isNaN(amount) || amount <= 0 || amount > MAX_TOPUP_AMOUNT) { await showInfoModal(i18n.t('wallet_amount_error'), 'Error'); return; }
-
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { await showInfoModal(i18n.t('loginFirst'), 'Error'); return; }
-
-    try {
-      // Import getBalance and updateBalance from supabase.js
-      const { getBalance, updateBalance } = await import('../supabase.js');
-      const currentBalance = await getBalance(user.id);
-      
-      if (currentBalance < amount) {
-        await showInfoModal('Insufficient balance for withdrawal', 'Error');
-        return;
-      }
-      
-      const newBalance = currentBalance - amount;
-      await updateBalance(user.id, newBalance);
-      
-      // Record withdrawal transaction
-      await supabase.from('user_transactions').insert({
-        user_id: user.id,
-        amount: -amount,
-        transaction_type: 'withdrawal',
-        description: 'Withdrawal',
-        created_at: new Date().toISOString()
-      });
-      
-      await loadUser();
-      document.getElementById('fundAmount').value = '';
-      await showInfoModal(i18n.t('withdrawal_success'), 'Success');
-    } catch (error) {
-      console.error('Error withdrawing funds:', error);
-      await showInfoModal('Failed to withdraw: ' + (error.message || error), 'Error');
-    }
-  });
-}
+addFundsBtn?.addEventListener('click', () => submitWallet('topup'));
+withdrawBtn?.addEventListener('click', () => submitWallet('withdraw'));
 
 // ============================
 // Manage User Listings

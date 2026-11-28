@@ -131,19 +131,26 @@ if (togglePassword && passwordInput) {
   }
   
   if (reason) {
-    const messages = {
-      'chat': 'You must be logged in to access the chat feature.',
-      'settings': 'You must be logged in to access your settings.',
-      'products': 'You must be logged in to view your products.',
-      'password_reset': 'Password reset link sent. Please check your email.',
-      'password_changed': 'Password changed successfully. Please log in with your new password.'
-    };
-    
-    const message = messages[reason] || 'You must be logged in to access this page.';
-    
-    // Show the message after a short delay to let the page load
+    // Built inside the timeout so the page language (set on DOMContentLoaded) is already applied.
     setTimeout(async () => {
-      await showInfoModal(message, 'Login Required');
+      const tr = (key, fallback) => {
+        const v = i18n?.t ? i18n.t(key) : key;
+        return v && v !== key ? v : fallback;
+      };
+      const messages = {
+        'chat': tr('login_reason_chat', 'You must be logged in to access the chat feature.'),
+        'settings': tr('login_reason_settings', 'You must be logged in to access your settings.'),
+        'products': tr('login_reason_products', 'You must be logged in to view your products.'),
+        'password_reset': tr('login_reason_password_reset', 'Password reset link sent. Please check your email.'),
+        'password_changed': tr('login_reason_password_changed', 'Password changed successfully. Please log in with your new password.')
+      };
+    
+      const message = messages[reason] || tr('login_reason_default', 'You must be logged in to access this page.');
+      const title = (reason === 'password_reset' || reason === 'password_changed')
+        ? tr('login_notice_title', 'Notice')
+        : tr('login_required_title', 'Login Required');
+    
+      await showInfoModal(message, title);
     }, 100);
   }
 })();

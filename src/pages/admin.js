@@ -1,4 +1,5 @@
 import { supabase, getCurrentUser, uploadImage } from '../supabase.js';
+import { NO_IMAGE } from '../placeholder.js';
 import { i18n } from '../i18n.js';
 import { showInfoModal, showConfirmModal, showPromptModal } from '../ui/modal.js';
 import { getPlatformSettings, applyPlatformSettingsToWindow, renderPlatformWarningBanner } from '../platform-settings.js';
@@ -105,7 +106,7 @@ async function fetchUsersMap(userIds) {
   const ids = [...new Set((userIds || []).filter(Boolean))];
   if (!ids.length) return {};
   const { data, error } = await supabase
-    .from('users')
+    .from('my_account')
     .select('id, username, email, role, balance')
     .in('id', ids);
 
@@ -164,7 +165,7 @@ async function checkAdminAuth() {
   // Try to read role from the users table
   try {
     const { data: userData, error: userErr } = await supabase
-      .from('users')
+      .from('my_account')
       .select('id, role, email')
       .eq('id', user.id)
       .maybeSingle();
@@ -249,7 +250,7 @@ async function loadTabData(tab) {
 async function loadDashboard() {
   try {
     // User stats
-    const { count: totalUsers } = await supabase.from('users').select('*', { count: 'exact', head: true });
+    const { count: totalUsers } = await supabase.from('my_account').select('*', { count: 'exact', head: true });
     
     // Product stats
     const { count: totalProducts } = await supabase.from('products').select('*', { count: 'exact', head: true });
@@ -304,7 +305,7 @@ async function loadRecentActivities() {
     tbody.innerHTML = activities.map(a => `
       <tr>
         <td>${escapeHtml(usersById[a.user_id]?.username || usersById[a.user_id]?.email || 'Unknown')}</td>
-        <td><span class="badge badge-${a.transaction_type}">${a.transaction_type}</span></td>
+        <td><span class="badge badge-${escapeHtml(a.transaction_type)}">${escapeHtml(a.transaction_type)}</span></td>
         <td>${formatDate(a.created_at)}</td>
         <td class="${a.amount >= 0 ? 'text-success' : 'text-danger'}">€${Math.abs(a.amount).toFixed(2)}</td>
       </tr>
@@ -329,7 +330,7 @@ async function searchUsers() {
   const search = document.getElementById('user-search')?.value || '';
   const role = document.getElementById('user-role')?.value || 'all';
   
-  let query = supabase.from('users').select('*');
+  let query = supabase.from('my_account').select('*');
   
   if (search) {
     query = query.or(`email.ilike.%${search}%,username.ilike.%${search}%`);
@@ -358,9 +359,9 @@ function displayUsers(users) {
   
   tbody.innerHTML = users.map(user => `
     <tr>
-      <td>${user.username || 'N/A'}</td>
-      <td>${user.email}</td>
-      <td><span class="badge badge-${user.role}">${user.role}</span></td>
+      <td>${escapeHtml(user.username || 'N/A')}</td>
+      <td>${escapeHtml(user.email)}</td>
+      <td><span class="badge badge-${escapeHtml(user.role)}">${escapeHtml(user.role)}</span></td>
       <td>€${parseFloat(user.balance || 0).toFixed(2)}</td>
       <td>${formatDate(user.created_at)}</td>
       <td>${user.role === 'admin' ? '<span class="badge badge-admin">Admin</span>' : '<span class="badge badge-user">User</span>'}</td>
@@ -375,7 +376,7 @@ function displayUsers(users) {
 
 window.viewUserDetails = async function(userId) {
   try {
-    const { data: user, error: userError } = await supabase.from('users').select('*').eq('id', userId).single();
+    const { data: user, error: userError } = await supabase.from('my_account').select('*').eq('id', userId).single();
     if (userError) throw userError;
     if (!user) throw new Error('User not found');
 
@@ -454,9 +455,9 @@ function showUserDetailModal(user, stats) {
   content.innerHTML = `
     <div class="admin-modal-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:2px solid var(--border);">
       <div>
-        <h2>👤 ${user.username || user.email}</h2>
+        <h2>👤 ${escapeHtml(user.username || user.email)}</h2>
         <p style="color:var(--muted);margin:0.25rem 0;">ID: <code>${user.id}</code></p>
-        <p style="color:var(--muted);margin:0.25rem 0;">Role: <strong>${user.role.toUpperCase()}</strong></p>
+        <p style="color:var(--muted);margin:0.25rem 0;">Role: <strong>${escapeHtml(user.role.toUpperCase())}</strong></p>
       </div>
       <div style="display:flex;gap:0.5rem;">
         <button class="btn btn-primary" onclick="editUser('${user.id}', ${user.balance})">Edit Balance</button>
@@ -484,7 +485,7 @@ function showUserDetailModal(user, stats) {
       </div>
       <div class="admin-card" style="padding:1rem;">
         <div style="color:var(--muted);font-size:0.875rem;margin-bottom:0.5rem;">📈 Top-ups Added</div>
-        <div style="font-size:1.5rem;font-weight:bold;color:#3b82f6;">+€${stats.totalTopUps.toFixed(2)}</div>
+        <div style="font-size:1.5rem;font-weight:bold;color:#0d9488;">+€${stats.totalTopUps.toFixed(2)}</div>
       </div>
       <div class="admin-card" style="padding:1rem;">
         <div style="color:var(--muted);font-size:0.875rem;margin-bottom:0.5rem;">📅 Member Since</div>
@@ -498,11 +499,11 @@ function showUserDetailModal(user, stats) {
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 250px), 1fr));gap:1.5rem;">
         <div>
           <div style="color:var(--muted);font-size:0.875rem;">Email</div>
-          <div style="font-weight:500;">${user.email}</div>
+          <div style="font-weight:500;">${escapeHtml(user.email)}</div>
         </div>
         <div>
           <div style="color:var(--muted);font-size:0.875rem;">Username</div>
-          <div style="font-weight:500;">${user.username || 'Not set'}</div>
+          <div style="font-weight:500;">${escapeHtml(user.username || 'Not set')}</div>
         </div>
         <div>
           <div style="color:var(--muted);font-size:0.875rem;">Language</div>
@@ -548,8 +549,8 @@ function showUserDetailModal(user, stats) {
             ${stats.transactions.map(t => `
               <tr style="border-bottom:1px solid var(--border);">
                 <td style="padding:0.75rem;">${formatDate(t.created_at)}</td>
-                <td style="padding:0.75rem;"><span class="badge badge-${t.transaction_type}">${t.transaction_type.replace('_', ' ').toUpperCase()}</span></td>
-                <td style="padding:0.75rem;">${t.description || '-'}</td>
+                <td style="padding:0.75rem;"><span class="badge badge-${escapeHtml(t.transaction_type)}">${t.transaction_type.replace('_', ' ').toUpperCase()}</span></td>
+                <td style="padding:0.75rem;">${escapeHtml(t.description || '-')}</td>
                 <td style="padding:0.75rem;text-align:right;font-weight:500;color:${t.amount >= 0 ? '#10b981' : '#ef4444'};">${t.amount >= 0 ? '+' : ''}€${Math.abs(t.amount).toFixed(2)}</td>
               </tr>
             `).join('')}
@@ -563,7 +564,7 @@ function showUserDetailModal(user, stats) {
       ${stats.purchaseOrders && stats.purchaseOrders.length > 0 ? `
         <div style="display:flex;flex-direction:column;gap:1rem;">
           ${stats.purchaseOrders.map(order => `
-            <div class="admin-card" style="padding:1.5rem;border-left:4px solid #3b82f6;">
+            <div class="admin-card" style="padding:1.5rem;border-left:4px solid #0d9488;">
               <div style="display:flex;justify-content:space-between;margin-bottom:1rem;">
                 <div>
                   <h4 style="margin:0 0 0.25rem;">Order #${order.id.slice(0, 8)}</h4>
@@ -571,13 +572,13 @@ function showUserDetailModal(user, stats) {
                 </div>
                 <div style="text-align:right;">
                   <div style="font-size:1.25rem;font-weight:bold;color:#10b981;">€${parseFloat(order.total_amount || order.total || 0).toFixed(2)}</div>
-                  <span class="badge badge-${order.status}">${order.status.toUpperCase()}</span>
+                  <span class="badge badge-${escapeHtml(order.status)}">${escapeHtml(order.status.toUpperCase())}</span>
                 </div>
               </div>
               ${order.product ? `
                 <div style="background:var(--bg-secondary);padding:0.75rem;border-radius:4px;">
                   <div style="color:var(--muted);font-size:0.875rem;margin-bottom:0.5rem;">Product</div>
-                  <div>• ${order.product.name || 'Unknown product'}</div>
+                  <div>• ${escapeHtml(order.product.name || 'Unknown product')}</div>
                 </div>
               ` : ''}
               ${order.shipping_address ? `<div style="color:var(--muted);font-size:0.875rem;margin-top:0.75rem;">📍 ${order.shipping_address}</div>` : ''}
@@ -593,9 +594,9 @@ function showUserDetailModal(user, stats) {
         <div class="admin-products-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%, 200px), 1fr));gap:1.5rem;">
           ${stats.products.map(p => `
             <div class="admin-card">
-              <img src="${p.image_url || 'https://placehold.co/150/667eea/white?text=No+Image'}" style="width:100%;height:150px;object-fit:cover;border-radius:4px;margin-bottom:0.75rem;">
-              <h4 style="margin:0 0 0.5rem;">${p.name}</h4>
-              <div style="color:var(--muted);font-size:0.875rem;margin-bottom:0.75rem;">${p.condition || 'N/A'}</div>
+              <img src="${escapeHtml(p.image_url || NO_IMAGE)}" style="width:100%;height:150px;object-fit:cover;border-radius:4px;margin-bottom:0.75rem;">
+              <h4 style="margin:0 0 0.5rem;">${escapeHtml(p.name)}</h4>
+              <div style="color:var(--muted);font-size:0.875rem;margin-bottom:0.75rem;">${escapeHtml(p.condition || 'N/A')}</div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="font-weight:bold;color:#10b981;font-size:1.1rem;">€${parseFloat(p.price).toFixed(2)}</span>
                 <span style="color:var(--muted);font-size:0.875rem;">Stock: ${p.stock}</span>
@@ -618,7 +619,7 @@ function showUserDetailModal(user, stats) {
                   <div style="color:var(--muted);font-size:0.875rem;">€${parseFloat(c.product?.price || 0).toFixed(2)}</div>
                   <div style="color:var(--muted);font-size:0.875rem;margin-top:0.5rem;">${formatDate(c.last_message_at)}</div>
                 </div>
-                <span class="badge badge-${c.status}">${c.status.toUpperCase()}</span>
+                <span class="badge badge-${escapeHtml(c.status)}">${escapeHtml(c.status.toUpperCase())}</span>
               </div>
             </div>
           `).join('')}
@@ -684,19 +685,15 @@ window.editUser = async function(userId, currentBalance) {
   const newBalance = await showPromptModal(`Enter new balance for user (current: €${parseFloat(currentBalance || 0).toFixed(2)}):`, { title: 'Edit Balance', defaultValue: parseFloat(currentBalance || 0).toFixed(2) });
   if (newBalance === null) return;
   
-  const balanceNum = parseFloat(newBalance);
-  if (isNaN(balanceNum)) {
+  const balanceNum = Number(newBalance);
+  if (!String(newBalance).trim() || !Number.isFinite(balanceNum) || balanceNum < 0) {
     await showInfoModal('Invalid balance amount', 'Error');
     return;
   }
   
   try {
-    const { error } = await supabase
-      .from('users')
-      .update({ balance: balanceNum })
-      .eq('id', userId);
-    
-    if (error) throw error;
+    const { marketplaceAction } = await import('../marketplace-api.js');
+    await marketplaceAction('admin_balance', { user_id: userId, balance: balanceNum });
     await showInfoModal(`Balance updated to €${balanceNum.toFixed(2)}`, 'Success');
     viewUserDetails(userId); // Refresh modal
   } catch (err) {
@@ -779,24 +776,7 @@ window.deleteUser = async function(userId) {
   }
 };
 
-window.editUser = async function(userId, currentBalance) {
-  const newBalance = await showPromptModal('Enter new balance for user:', { title: 'Edit Balance', defaultValue: String(currentBalance) });
-  if (newBalance === null) return;
-  
-  try {
-    const { error } = await supabase.from('users').update({ 
-      balance: parseFloat(newBalance),
-      updated_at: new Date().toISOString()
-    }).eq('id', userId);
-    
-    if (error) throw error;
-    
-    await showInfoModal('Balance updated successfully', 'Success');
-    await loadUsers();
-  } catch (error) {
-    await showInfoModal('Error updating balance: ' + error.message, 'Error');
-  }
-};
+
 
 // ============================
 // Products Management
@@ -834,18 +814,18 @@ function displayProducts(products) {
   
   tbody.innerHTML = products.map(p => `
     <tr>
-      <td><img src="${p.image_url || 'https://placehold.co/50/667eea/white?text=No+Image'}" style="width:50px;height:50px;object-fit:cover;border-radius:4px;"></td>
+      <td><img src="${escapeHtml(p.image_url || NO_IMAGE)}" style="width:50px;height:50px;object-fit:cover;border-radius:4px;"></td>
       <td>${escapeHtml(p.name)}</td>
       <td>${escapeHtml(p.seller?.username || p.seller?.email || 'Unknown')}</td>
       <td>€${parseFloat(p.price).toFixed(2)}</td>
       <td>${p.stock}</td>
       <td>${escapeHtml(p.condition || 'N/A')}</td>
       <td>${formatDate(p.created_at)}</td>
-      <td><span class="badge badge-${p.status || (p.stock > 0 ? 'active' : 'sold')}">${escapeHtml(p.status || (p.stock > 0 ? 'active' : 'sold'))}</span></td>
+      <td><span class="badge badge-${escapeHtml(p.status || (p.stock > 0 ? 'active' : 'sold'))}">${escapeHtml(p.status || (p.stock > 0 ? 'active' : 'sold'))}</span></td>
       <td>
         <button class="btn btn-sm" data-action="view-product" data-id="${p.id}">View</button>
         <button class="btn btn-sm btn-warning" data-action="edit-product-stock" data-id="${p.id}" data-stock="${p.stock}">Stock</button>
-        <button class="btn btn-sm btn-secondary" data-action="set-product-status" data-id="${p.id}" data-status="${p.status || ''}">Status</button>
+        <button class="btn btn-sm btn-secondary" data-action="set-product-status" data-id="${p.id}" data-status="${escapeHtml(p.status || '')}">Status</button>
         <button class="btn btn-sm btn-danger" data-action="delete-product" data-id="${p.id}">Delete</button>
       </td>
     </tr>
@@ -861,7 +841,7 @@ window.viewProductDetails = async function(productId) {
     const sellersById = await fetchUsersMap([product.seller_id]);
     const seller = sellersById[product.seller_id];
 
-    showAdminDataModal(`Product: ${product.name || 'Untitled'}`, `
+    showAdminDataModal(`Product: ${escapeHtml(product.name || 'Untitled')}`, `
       <div class="admin-info-grid">
         <div><strong>Seller</strong><div>${escapeHtml(seller?.username || seller?.email || 'Unknown')}</div></div>
         <div><strong>Price</strong><div>€${parseFloat(product.price || 0).toFixed(2)}</div></div>
@@ -888,8 +868,8 @@ window.editProductStock = async function(productId, currentStock) {
   const response = await showPromptModal('Enter the new stock amount:', { title: 'Update Stock', defaultValue: String(currentStock ?? 0) });
   if (response === null) return;
 
-  const stock = Number.parseInt(response, 10);
-  if (!Number.isFinite(stock) || stock < 0) {
+  const stock = Number(response);
+  if (!String(response).trim() || !Number.isInteger(stock) || stock < 0) {
     await showInfoModal('Stock must be 0 or higher.', 'Error');
     return;
   }
@@ -901,8 +881,9 @@ window.editProductStock = async function(productId, currentStock) {
     };
 
     if (stock === 0) payload.status = 'sold';
+    else { payload.status = 'active'; payload.sold_at = null; }
 
-    const { error } = await supabase.from('products').update(payload).eq('id', productId);
+    const { error } = await supabase.from('products').update(payload).eq('id', productId).select('id').single();
     if (error) throw error;
 
     await loadProducts();
@@ -1093,8 +1074,8 @@ function displayTransactions(transactions, stats = {}) {
   };
   
   tbody.innerHTML = transactions.map(t => {
-    const typeLabel = i18n.t(`tx_${t.transaction_type}`) || t.transaction_type;
-    const statusLabel = i18n.t(`tx_${t.status || 'completed'}`) || (t.status || 'completed');
+    const typeLabel = i18n.t(`tx_${escapeHtml(t.transaction_type)}`) || t.transaction_type;
+    const statusLabel = i18n.t(`tx_${escapeHtml(t.status || 'completed')}`) || (t.status || 'completed');
     const typeIcon = getTypeIcon(t.transaction_type);
     const amountColor = getAmountColor(t.amount);
     
@@ -1108,16 +1089,16 @@ function displayTransactions(transactions, stats = {}) {
           </div>
         </td>
         <td style="padding:1rem;">
-          <span class="badge badge-${t.transaction_type}">${typeLabel}</span>
+          <span class="badge badge-${escapeHtml(t.transaction_type)}">${typeLabel}</span>
         </td>
         <td style="padding:1rem;max-width:300px;word-break:break-word;">
-          <span style="color:var(--muted);font-size:0.9rem;">${t.description || '—'}</span>
+          <span style="color:var(--muted);font-size:0.9rem;">${escapeHtml(t.description || '—')}</span>
         </td>
         <td style="padding:1rem;text-align:right;font-weight:600;${amountColor}">
           ${t.amount >= 0 ? '+' : ''}€${Math.abs(t.amount).toFixed(2)}
         </td>
         <td style="padding:1rem;">
-          <span class="badge badge-${t.status || 'completed'}" style="text-transform:capitalize;">
+          <span class="badge badge-${escapeHtml(t.status || 'completed')}" style="text-transform:capitalize;">
             ${statusLabel}
           </span>
         </td>
@@ -1280,7 +1261,7 @@ function displayOrders(orders) {
     <tr>
       <td>${o.id.slice(0, 8)}...</td>
       <td>€${parseFloat(o.total || 0).toFixed(2)}</td>
-      <td><span class="badge badge-${o.status}">${o.status}</span></td>
+      <td><span class="badge badge-${escapeHtml(o.status)}">${escapeHtml(o.status)}</span></td>
       <td>${o.shipping_address || '-'}</td>
       <td>${formatDate(o.created_at)}</td>
     </tr>
@@ -1421,7 +1402,7 @@ function displayConversations(conversations) {
           <div class="conversation-product">📦 ${c.product?.name || 'No product'}</div>
           <div class="conversation-preview">${c.last_message || 'No messages'}</div>
           <div class="conversation-time">${formatDate(c.last_message_at)}</div>
-          <span class="badge badge-${c.status}">${c.status}</span>
+          <span class="badge badge-${escapeHtml(c.status)}">${escapeHtml(c.status)}</span>
           <button class="btn btn-sm" data-action="view-conversation" data-id="${c.id}">View</button>
         </div>
       `).join('')}
@@ -1449,7 +1430,7 @@ function displaySupportCases(tickets) {
           <div class="conversation-product">🛟 ${escapeHtml(ticket.title || ticket.issue_type || 'Support case')}</div>
           <div class="conversation-preview">${escapeHtml(ticket.description || 'No description')}</div>
           <div class="conversation-time">${formatDate(ticket.created_at)}</div>
-          <span class="badge badge-${ticket.status || 'open'}">${escapeHtml(ticket.status || 'open')}</span>
+          <span class="badge badge-${escapeHtml(ticket.status || 'open')}">${escapeHtml(ticket.status || 'open')}</span>
           <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;">
             <button class="btn btn-sm" data-action="view-support-case" data-id="${ticket.id}">Open</button>
             ${!ticket.assigned_admin_id || ticket.assigned_admin_id === currentUser?.id ? `<button class="btn btn-sm btn-primary" data-action="claim-support-case" data-id="${ticket.id}">${ticket.assigned_admin_id === currentUser?.id ? 'Keep Case' : 'Take Case'}</button>` : ''}
@@ -1801,9 +1782,9 @@ function displayTickets(tickets) {
         ${tickets.map(t => `
           <tr>
             <td>${t.user?.username || 'Unknown'}</td>
-            <td>${t.title || '-'}</td>
-            <td><span class="badge badge-${t.priority}">${t.priority}</span></td>
-            <td><span class="badge badge-${t.status}">${t.status}</span></td>
+            <td>${escapeHtml(t.title || '-')}</td>
+            <td><span class="badge badge-${escapeHtml(t.priority)}">${escapeHtml(t.priority)}</span></td>
+            <td><span class="badge badge-${escapeHtml(t.status)}">${escapeHtml(t.status)}</span></td>
             <td>${formatDate(t.created_at)}</td>
             <td>
               <button class="btn btn-sm" data-action="view-ticket" data-id="${t.id}">View</button>
@@ -1818,7 +1799,7 @@ function displayTickets(tickets) {
 }
 
 window.viewTicket = async function(ticketId) {
-  await showInfoModal('Ticket detail view coming soon', 'Info');
+  return window.viewSupportCase(ticketId);
 };
 
 window.resolveTicket = async function(ticketId) {
@@ -1856,7 +1837,7 @@ async function loadAnalytics() {
     });
     
     // User stats
-    const { count: userCount } = await supabase.from('users').select('*', { count: 'exact', head: true });
+    const { count: userCount } = await supabase.from('my_account').select('*', { count: 'exact', head: true });
     const { count: productCount } = await supabase.from('products').select('*', { count: 'exact', head: true });
     const { count: orderCount } = await supabase.from('orders').select('*', { count: 'exact', head: true });
     
@@ -2131,6 +2112,7 @@ async function initialize() {
       case 'delete-product': deleteProduct(id); break;
       case 'view-transaction': viewTransactionDetails(id); break;
       case 'view-conversation': viewConversation(id); break;
+      case 'view-ticket': viewTicket(id); break;
       case 'view-support-case': viewSupportCase(id); break;
       case 'claim-support-case': claimSupportCase(id); break;
       case 'mark-support-case-done': markSupportCaseDone(id); break;
@@ -2186,14 +2168,14 @@ window.adjustUserBalance = async function() {
   try {
     // Get list of users
     const { data: users, error: usersErr } = await supabase
-      .from('users')
+      .from('my_account')
       .select('id, email, username, balance')
       .order('created_at', { ascending: false })
       .limit(100);
     
     if (usersErr) throw usersErr;
     
-    const userId = await showPromptModal(`${i18n.t('admin_select_user')}:\n\n${users.map(u => `${u.email} (€${u.balance})`).join('\n')}\n\nEnter email:`, { title: 'Select User' });
+    const userId = await showPromptModal(`${i18n.t('admin_select_user')}:\n\n${users.map(u => `${escapeHtml(u.email)} (€${u.balance})`).join('\n')}\n\nEnter email:`, { title: 'Select User' });
     if (!userId) return;
     
     const selectedUser = users.find(u => u.email === userId);
@@ -2202,12 +2184,12 @@ window.adjustUserBalance = async function() {
       return;
     }
     
-    const action = await showPromptModal(`Select action for ${selectedUser.email}:\n1. Add\n2. Subtract\n3. Set\n\nEnter 1, 2, or 3:`, { title: 'Balance Action' });
+    const action = await showPromptModal(`Select action for ${escapeHtml(selectedUser.email)}:\n1. Add\n2. Subtract\n3. Set\n\nEnter 1, 2, or 3:`, { title: 'Balance Action' });
     if (!action) return;
     
     const amountStr = await showPromptModal(`${i18n.t('admin_amount')}:`, { title: 'Amount' });
     const amount = parseFloat(amountStr);
-    if (isNaN(amount)) {
+    if (!Number.isFinite(amount)) {
       await showInfoModal('Invalid amount', 'Error');
       return;
     }
@@ -2221,33 +2203,14 @@ window.adjustUserBalance = async function() {
     else if (action === '3') newBalance = amount;
     else return;
     
-    const conf = await showConfirmModal({ title: 'Confirm Balance Change', message: `${i18n.t('admin_confirm_balance')}\n${selectedUser.email}: €${selectedUser.balance} → €${newBalance}`, okText: 'Confirm', cancelText: 'Cancel' });
+    const conf = await showConfirmModal({ title: 'Confirm Balance Change', message: `${i18n.t('admin_confirm_balance')}\n${escapeHtml(selectedUser.email)}: €${selectedUser.balance} → €${newBalance}`, okText: 'Confirm', cancelText: 'Cancel' });
     if (!conf) return;
     
-    // Update balance
-    const { error: updateErr } = await supabase
-      .from('users')
-      .update({ balance: Math.max(0, newBalance) })
-      .eq('id', selectedUser.id);
-    
-    if (updateErr) throw updateErr;
-    
-    // Log transaction
-    const txAmount = action === '1' ? amount : action === '2' ? -amount : (amount - selectedUser.balance);
-    const { error: txErr } = await supabase
-      .from('user_transactions')
-      .insert({
-        user_id: selectedUser.id,
-        transaction_type: 'admin_adjustment',
-        amount: txAmount,
-        description: `[ADMIN] ${reason}`,
-        status: 'completed'
-      });
-    
-    if (txErr) console.warn('Transaction log error:', txErr);
-    
-    await showInfoModal(`${i18n.t('admin_user_balance_updated')}\n${selectedUser.email}: €${Math.max(0, newBalance)}`, 'Success');
-    console.log(`✅ Balance adjusted for ${selectedUser.email}: €${selectedUser.balance} → €${Math.max(0, newBalance)}`);
+    const { marketplaceAction } = await import('../marketplace-api.js');
+    await marketplaceAction(action === '3' ? 'admin_balance' : 'admin_delta', { user_id: selectedUser.id, ...(action === '3' ? { balance: amount } : { delta: action === '1' ? amount : -amount }), description: reason });
+
+    await showInfoModal(`${i18n.t('admin_user_balance_updated')}\n${escapeHtml(selectedUser.email)}: €${Math.max(0, newBalance)}`, 'Success');
+    console.log(`✅ Balance adjusted for ${escapeHtml(selectedUser.email)}: €${selectedUser.balance} → €${Math.max(0, newBalance)}`);
     
     await loadTransactions();
     await loadDashboard();
@@ -2260,7 +2223,7 @@ window.adjustUserBalance = async function() {
 window.createManualTransaction = async function() {
   try {
     const { data: users, error: usersErr } = await supabase
-      .from('users')
+      .from('my_account')
       .select('id, email, username')
       .order('created_at', { ascending: false })
       .limit(100);
@@ -2281,11 +2244,11 @@ window.createManualTransaction = async function() {
     if (!type) return;
     
     const typeIdx = parseInt(type) - 1;
-    if (typeIdx < 0 || typeIdx >= types.length) return;
+    if (!Number.isInteger(typeIdx) || typeIdx < 0 || typeIdx >= types.length) return;
     
     const amountStr = await showPromptModal(`${i18n.t('admin_amount')}:`, { title: 'Amount' });
     const amount = parseFloat(amountStr);
-    if (isNaN(amount)) {
+    if (!Number.isFinite(amount)) {
       await showInfoModal('Invalid amount', 'Error');
       return;
     }
@@ -2296,19 +2259,10 @@ window.createManualTransaction = async function() {
     const confirmed = await showConfirmModal({ title: 'Create Transaction', message: `${i18n.t('admin_confirm_create_tx')}\n${email}: ${types[typeIdx]} €${amount}\n${description}`, okText: 'Create', cancelText: 'Cancel' });
     if (!confirmed) return;
     
-    // Create transaction
-    const { error: txErr } = await supabase
-      .from('user_transactions')
-      .insert({
-        user_id: user.id,
-        transaction_type: types[typeIdx],
-        amount: amount,
-        description: `[ADMIN] ${description}`,
-        status: 'completed'
-      });
-    
-    if (txErr) throw txErr;
-    
+    const { marketplaceAction } = await import('../marketplace-api.js');
+    const delta = ['withdraw','fee'].includes(types[typeIdx]) ? -Math.abs(amount) : Math.abs(amount);
+    await marketplaceAction('admin_delta', { user_id: user.id, delta, description });
+
     await showInfoModal(`${i18n.t('admin_transaction_created')}\n${email} - ${types[typeIdx]} €${amount}`, 'Success');
     console.log(`✅ Transaction created: ${email} - ${types[typeIdx]} €${amount}`);
     
@@ -2359,7 +2313,7 @@ window.resetAllStatistics = async function() {
 window.resetUserStatistics = async function() {
   try {
     const { data: users, error: usersErr } = await supabase
-      .from('users')
+      .from('my_account')
       .select('id, email, username')
       .order('created_at', { ascending: false })
       .limit(100);
@@ -2411,7 +2365,7 @@ window.resetUserStatistics = async function() {
 window.bulkAdjustBalances = async function() {
   try {
     const amountStr = await showPromptModal('Enter amount to add/subtract from all users (use negative for subtract):', { title: 'Amount' }); const amount = parseFloat(amountStr);
-    if (isNaN(amount)) {
+    if (!Number.isFinite(amount)) {
       await showInfoModal('Invalid amount', 'Info');
       return;
     }
@@ -2423,7 +2377,7 @@ window.bulkAdjustBalances = async function() {
     if (!confirmed) return;
     
     const { data: users, error: usersErr } = await supabase
-      .from('users')
+      .from('my_account')
       .select('id, balance')
       .neq('role', 'admin');
     
@@ -2465,7 +2419,7 @@ window.bulkAdjustBalances = async function() {
 window.recalculateUserBalance = async function() {
   try {
     const { data: users, error: usersErr } = await supabase
-      .from('users')
+      .from('my_account')
       .select('id, email')
       .order('created_at', { ascending: false })
       .limit(100);
@@ -2514,7 +2468,7 @@ window.recalculateUserBalance = async function() {
 window.deleteAdminUser = async function() {
   try {
     const { data: admins, error: adminsErr } = await supabase
-      .from('users')
+      .from('my_account')
       .select('id, email, username')
       .eq('role', 'admin')
       .order('created_at', { ascending: false });
@@ -2562,7 +2516,7 @@ window.deleteAdminUser = async function() {
 window.promoteUserToAdmin = async function() {
   try {
     const { data: users, error: usersErr } = await supabase
-      .from('users')
+      .from('my_account')
       .select('id, email, role')
       .eq('role', 'user')
       .order('created_at', { ascending: false })
@@ -2602,7 +2556,7 @@ window.promoteUserToAdmin = async function() {
 window.demoteAdminUser = async function() {
   try {
     const { data: admins, error: adminsErr } = await supabase
-      .from('users')
+      .from('my_account')
       .select('id, email, role')
       .eq('role', 'admin')
       .order('created_at', { ascending: false });
@@ -2640,13 +2594,13 @@ window.demoteAdminUser = async function() {
 
 window.promoteUserById = async function(userId) {
   try {
-    const { data: user, error } = await supabase.from('users').select('id, email').eq('id', userId).single();
+    const { data: user, error } = await supabase.from('my_account').select('id, email').eq('id', userId).single();
     if (error) throw error;
-    const confirmed = await showConfirmModal({ title: 'Promote to Admin', message: `Promote ${user.email} to admin?`, okText: 'Promote', cancelText: 'Cancel' });
+    const confirmed = await showConfirmModal({ title: 'Promote to Admin', message: `Promote ${escapeHtml(user.email)} to admin?`, okText: 'Promote', cancelText: 'Cancel' });
     if (!confirmed) return;
     const { error: updateErr } = await supabase.from('users').update({ role: 'admin' }).eq('id', userId);
     if (updateErr) throw updateErr;
-    await showInfoModal(`✅ ${i18n.t('admin_promote_success')}\n${user.email}`);
+    await showInfoModal(`✅ ${i18n.t('admin_promote_success')}\n${escapeHtml(user.email)}`);
     await loadUsers();
   } catch (err) {
     console.error('❌ Promote by id error:', err);
@@ -2656,13 +2610,13 @@ window.promoteUserById = async function(userId) {
 
 window.demoteUserById = async function(userId) {
   try {
-    const { data: user, error } = await supabase.from('users').select('id, email').eq('id', userId).single();
+    const { data: user, error } = await supabase.from('my_account').select('id, email').eq('id', userId).single();
     if (error) throw error;
-    const confirmed = await showConfirmModal({ title: 'Demote Admin', message: `Demote ${user.email} from admin?`, okText: 'Demote', cancelText: 'Cancel' });
+    const confirmed = await showConfirmModal({ title: 'Demote Admin', message: `Demote ${escapeHtml(user.email)} from admin?`, okText: 'Demote', cancelText: 'Cancel' });
     if (!confirmed) return;
     const { error: updateErr } = await supabase.from('users').update({ role: 'user' }).eq('id', userId);
     if (updateErr) throw updateErr;
-    await showInfoModal(`✅ ${i18n.t('admin_demote_success')}\n${user.email}`);
+    await showInfoModal(`✅ ${i18n.t('admin_demote_success')}\n${escapeHtml(user.email)}`);
     await loadUsers();
   } catch (err) {
     console.error('❌ Demote by id error:', err);
@@ -2840,14 +2794,14 @@ window.deleteAllProductsAndData = async function() {
 window.deleteSpecificUser = async function() {
   try {
     const { data: users, error: usersErr } = await supabase
-      .from('users')
+      .from('my_account')
       .select('id, email, username, role')
       .order('created_at', { ascending: false })
       .limit(100);
     
     if (usersErr) throw usersErr;
     
-    const email = await showPromptModal(`${i18n.t('admin_select_user')}:\n\n${users.map(u => `${u.email} (${u.role})`).join('\n')}`);
+    const email = await showPromptModal(`${i18n.t('admin_select_user')}:\n\n${users.map(u => `${escapeHtml(u.email)} (${escapeHtml(u.role)})`).join('\n')}`);
     if (!email) return;
     
     const user = users.find(u => u.email === email);
@@ -2888,7 +2842,7 @@ window.deleteSpecificUser = async function() {
 window.getSystemHealth = async function() {
   try {
     const { count: userCount, error: userErr } = await supabase
-      .from('users')
+      .from('my_account')
       .select('*', { count: 'exact', head: true });
     
     const { count: productCount, error: productErr } = await supabase

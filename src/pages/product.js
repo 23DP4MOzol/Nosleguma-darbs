@@ -1,4 +1,5 @@
 import { supabase, addToFavorites, removeFromFavorites, getUserFavorites, renewProductListing } from '../supabase.js';
+import { NO_IMAGE } from '../placeholder.js';
 import { i18n } from '../i18n.js';
 import { showInfoModal, showConfirmModal, showPromptModal } from '../ui/modal.js';
 import { parseProductAttrs, getCategoryDisplayName } from '../category-fields.js';
@@ -47,8 +48,8 @@ async function loadUser() {
   if(user) {
     loginBtn.style.display = 'none';
     logoutBtn.style.display = 'flex';
-    const { data } = await supabase.from('users').select('balance').eq('id', user.id).single();
-    balanceBadge.querySelector('span').innerText = `€${parseFloat(data.balance).toFixed(2)}`;
+    const { data } = await supabase.from('my_account').select('balance').eq('id', user.id).single();
+    balanceBadge.querySelector('span').innerText = `€${parseFloat(data?.balance || 0).toFixed(2)}`;
 
     // Show favorites tab for logged-in users
     document.getElementById('favoritesTab').style.display = 'inline-flex';
@@ -59,14 +60,9 @@ async function loadUser() {
   }
 }
 
-loginBtn.addEventListener('click', async () => {
-  window.location.href = 'login.html';
-});
 
-logoutBtn.addEventListener('click', async () => {
-  await supabase.auth.signOut();
-  window.location.href = 'index.html';
-});
+
+
 
 // ============================
 // Product Management
@@ -115,7 +111,7 @@ function getExpiryBadgeHtml(product) {
     ? i18n.t('listing_expires_today')
     : `${i18n.t('listing_time_remaining')}: ${expiry.shortLabel}`;
 
-  return `<span style="display:inline-flex;align-items:center;gap:0.35rem;padding:0.35rem 0.6rem;border-radius:999px;background:rgba(59,130,246,0.12);color:#3b82f6;font-size:0.75rem;font-weight:700;">⏳ ${label}</span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:0.35rem;padding:0.35rem 0.6rem;border-radius:999px;background:rgba(13,148,136,0.12);color:#0d9488;font-size:0.75rem;font-weight:700;">⏳ ${label}</span>`;
 }
 
 function syncFiltersFromUI() {
@@ -532,7 +528,7 @@ function displayProducts(products) {
     return `
     <div class="product-card-modern" data-product-id="${product.id}" ${isSold || isExpired ? 'style="opacity:0.75;"' : ''}>
       <div class="product-image-container">
-        <img src="${escapeHtml(product.image_url || 'https://placehold.co/400x300/667eea/white?text=No+Image')}" alt="${escapeHtml(product.name)}" class="product-image">
+        <img src="${escapeHtml(product.image_url || NO_IMAGE)}" alt="${escapeHtml(product.name)}" class="product-image">
         <button type="button" class="product-like-btn ${userFavorites.has(product.id) ? 'liked' : ''}" data-product-id="${product.id}" aria-label="${userFavorites.has(product.id) ? i18n.t('unlike_product_aria') : i18n.t('like_product_aria')}">
           <svg width="20" height="20" fill="${userFavorites.has(product.id) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"></path>
@@ -545,7 +541,7 @@ function displayProducts(products) {
       </div>
       <div class="product-info">
         <div class="product-seller" style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
-          <div class="seller-avatar" style="width:24px; height:24px; border-radius:50%; background:linear-gradient(135deg,#667eea,#764ba2); display:flex; align-items:center; justify-content:center; font-size:12px; color:white; font-weight:600;" onclick="showUserProfile('${product.seller_id}')">
+          <div class="seller-avatar" style="width:24px; height:24px; border-radius:50%; background:linear-gradient(135deg,#14b8a6,#0f766e); display:flex; align-items:center; justify-content:center; font-size:12px; color:white; font-weight:600;" onclick="showUserProfile('${product.seller_id}')">
             ${product.seller?.username?.charAt(0).toUpperCase() || 'U'}
           </div>
           <span class="seller-name" style="font-size:0.875rem; color:var(--muted); cursor:pointer;" onclick="showUserProfile('${product.seller_id}')">
@@ -740,7 +736,7 @@ async function showUserProfile(userId) {
     // Get user profile
     const { data: user } = await supabase
       .from('users')
-      .select('*')
+      .select('id,username,avatar_url,bio,what_i_sell,created_at')
       .eq('id', userId)
       .single();
 
@@ -757,7 +753,7 @@ async function showUserProfile(userId) {
     // Build profile HTML
     const profileHtml = `
       <div style="text-align:center; margin-bottom:2rem;">
-        <div style="width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg,#667eea,#764ba2); display:flex; align-items:center; justify-content:center; font-size:2rem; color:white; font-weight:700; margin:0 auto 1rem;">
+        <div style="width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg,#14b8a6,#0f766e); display:flex; align-items:center; justify-content:center; font-size:2rem; color:white; font-weight:700; margin:0 auto 1rem;">
           ${user.username?.charAt(0).toUpperCase() || 'U'}
         </div>
         <h2>${escapeHtml(user.username || i18n.t('unknown_seller'))}</h2>
@@ -779,7 +775,7 @@ async function showUserProfile(userId) {
         ${products?.map(product => `
           <div class="product-card-modern" style="margin:0;">
             <div class="product-image-container">
-              <img src="${escapeHtml(product.image_url || 'https://placehold.co/200x150/667eea/white?text=No+Image')}" alt="${escapeHtml(product.name)}" class="product-image">
+              <img src="${escapeHtml(product.image_url || NO_IMAGE)}" alt="${escapeHtml(product.name)}" class="product-image">
             </div>
             <div class="product-info" style="padding:1rem;">
               <h4 style="font-size:1rem; margin:0 0 0.5rem 0;">${escapeHtml(product.name)}</h4>

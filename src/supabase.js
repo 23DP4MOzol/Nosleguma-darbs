@@ -1,8 +1,9 @@
+import { validateUpload } from './upload-validation.js';
 // =======================================
 // SUPABASE.JS - Initialization (v2 syntax)
 // =======================================
 import { createClient } from '@supabase/supabase-js';
-import { getListingFeeForDuration, validateListingData } from './listing-utils.js';
+import { validateListingData } from './listing-utils.js';
 import './auth-navigation.js';
 
 // Get Supabase credentials from environment variables
@@ -176,7 +177,7 @@ try {
 export async function getBalance(userId) {
   try {
     const { data, error } = await supabase
-      .from('users')
+      .from('my_account')
       .select('balance')
       .eq('id', userId)
       .single();
@@ -191,82 +192,15 @@ export async function getBalance(userId) {
 
 // Update user balance
 export async function updateBalance(userId, newBalance) {
-  try {
-    const { error } = await supabase
-      .from('users')
-      .update({ balance: newBalance, updated_at: new Date().toISOString() })
-      .eq('id', userId);
-    
-    if (error) throw error;
-
-    // Sync local/session caches so UI (navbar) reflects new balance immediately
-    try { localStorage.setItem('vendly_balance', String(newBalance)); } catch (e) {}
-    try {
-      const cached = JSON.parse(sessionStorage.getItem('vendly_balance_cache') || '{}');
-      cached.balance = newBalance;
-      if (!cached.userId) cached.userId = userId;
-      sessionStorage.setItem('vendly_balance_cache', JSON.stringify(cached));
-    } catch (e) {}
-
-    return true;
-  } catch (error) {
-    console.error('Error updating balance:', error);
-    return false;
-  }
-}
+   if (!Number.isFinite(Number(newBalance)) || Number(newBalance) < 0) throw new Error('Invalid balance');
+   const { marketplaceAction } = await import('./marketplace-api.js'); return marketplaceAction('admin_balance', { user_id: userId, balance: Number(newBalance) });
+ }
 
 // Add balance (topup)
-export async function addBalance(userId, amount, description = 'Balance top-up') {
-  try {
-    // Basic validation
-    if (!userId) throw new Error('addBalance called without userId');
-
-    // Verify user row exists - addBalance should only work for existing users
-    const { data: existingUser, error: fetchErr } = await supabase
-      .from('users')
-      .select('id, balance')
-      .eq('id', userId)
-      .maybeSingle();
-    
-    if (fetchErr) throw fetchErr;
-    if (!existingUser) {
-      throw new Error('User not found. Cannot add balance to non-existent user.');
-    }
-
-    // Get current balance
-    const currentBalance = await getBalance(userId);
-    const newBalance = currentBalance + parseFloat(amount || 0);
-
-    // Update balance; ensure it succeeded
-    const updated = await updateBalance(userId, newBalance);
-    if (!updated) throw new Error('Failed to update user balance');
-
-    // Record transaction
-    const { error } = await supabase
-      .from('user_transactions')
-      .insert({
-        user_id: userId,
-        amount: parseFloat(amount),
-        transaction_type: 'deposit',
-        description,
-        created_at: new Date().toISOString()
-      });
-
-    if (error) {
-      console.error('Error inserting user_transactions in addBalance:', error);
-      throw error;
-    }
-
-    // Update local/session caches used by the UI so navbar/balance stay in sync
-    try { localStorage.setItem('vendly_balance', String(newBalance)); } catch (e) {}
-    try { sessionStorage.setItem('vendly_balance_cache', JSON.stringify({ userId: userId, balance: newBalance, role: 'user' })); } catch (e) {}
-
-    return true;
-  } catch (error) {
-    console.error('Error adding balance:', error);
-    throw error;
-  }
-}
+export async function addBalance(userId, amount) {
+   const actor = await getCurrentUser(); if (!actor || actor.id !== userId) throw new Error('Authentication required');
+   const { requestWalletOperation } = await import('./marketplace-api.js'); return requestWalletOperation('topup', amount);
+ }
 
 // ============================
 // PRODUCT HELPERS
@@ -308,154 +242,21 @@ export async function getProduct(productId) {
 
 // Purchase product with escrow
 export async function purchaseProduct(productId, userId) {
-  try {
-    // Fetch product details
-    const product = await getProduct(productId);
-    if (!product) throw new Error('Product not found');
-
-    // Check if product is available
-    if (product.stock <= 0) throw new Error('Out of stock');
-    if (product.is_reserved && product.reserved_by !== userId) {
-      throw new Error('Product is reserved by another user');
-    }
-
-    // Get user balance
-    const currentBalance = await getBalance(userId);
-    const price = parseFloat(product.price);
-
-    if (currentBalance < price) throw new Error('Insufficient balance');
-
-    // Deduct balance (hold in escrow)
-    const newBalance = currentBalance - price;
-    await updateBalance(userId, newBalance);
-
-    // Update product (decrease stock, mark as sold)
-    const newStock = product.stock - 1;
-    const updateData = {
-      stock: newStock,
-      is_reserved: false,
-      reserved_by: null,
-      reserved_at: null,
-      updated_at: new Date().toISOString()
-    };
-    // Set sold_at timestamp when stock reaches 0
-    if (newStock === 0) {
-      updateData.sold_at = new Date().toISOString();
-      updateData.status = 'sold';
-    }
-    const { error: productError } = await supabase
-      .from('products')
-      .update(updateData)
-      .eq('id', productId);
-
-    if (productError) throw productError;
-
-    // Record purchase transaction for buyer
-    await supabase.from('user_transactions').insert({
-      user_id: userId,
-      amount: -price,
-      transaction_type: 'purchase',
-      description: `Purchase: ${product.name}`,
-      reference_id: productId,
-      created_at: new Date().toISOString()
-    });
-
-    // Record sale for seller
-    if (product.seller_id) {
-      // Get seller balance and update it
-      const sellerBalance = await getBalance(product.seller_id);
-      await updateBalance(product.seller_id, sellerBalance + price);
-      
-      await supabase.from('user_transactions').insert({
-        user_id: product.seller_id,
-        amount: price,
-        transaction_type: 'sale',
-        description: `Sale: ${product.name}`,
-        reference_id: productId,
-        created_at: new Date().toISOString()
-      });
-    }
-
-    return { success: true };
-  } catch (error) {
-    console.error('Error purchasing product:', error);
-    throw error;
-  }
-}
+   const actor = await getCurrentUser(); if (!actor || actor.id !== userId) throw new Error('Authentication required');
+   const { marketplaceAction } = await import('./marketplace-api.js'); return marketplaceAction('checkout', { product_id: productId, delivery_method: 'meetup' });
+ }
 
 // Reserve product
-export async function reserveProduct(productId, userId, fee = 0.20) {
-  try {
-    // Get current balance
-    const currentBalance = await getBalance(userId);
-    if (currentBalance < fee) throw new Error('Insufficient balance for reserve fee');
-
-    // Check if product exists and is available
-    const product = await getProduct(productId);
-    if (!product) throw new Error('Product not found');
-    if (product.is_reserved) throw new Error('Product is already reserved');
-
-    // Deduct reserve fee
-    const newBalance = currentBalance - fee;
-    await updateBalance(userId, newBalance);
-
-    // Record reserve fee transaction
-    await supabase.from('user_transactions').insert({
-      user_id: userId,
-      amount: -fee,
-      transaction_type: 'fee',
-      description: `Reserve fee for ${product.name}`,
-      reference_id: productId,
-      created_at: new Date().toISOString()
-    });
-
-    // Update product reservation status
-    const { error } = await supabase
-      .from('products')
-      .update({
-        is_reserved: true,
-        reserved_by: userId,
-        reserved_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', productId);
-
-    if (error) throw error;
-    return true;
-  } catch (error) {
-    console.error('Error reserving product:', error);
-    throw error;
-  }
-}
+export async function reserveProduct(productId, userId) {
+   const actor = await getCurrentUser(); if (!actor || actor.id !== userId) throw new Error('Authentication required');
+   const { marketplaceAction } = await import('./marketplace-api.js'); return marketplaceAction('reserve', { product_id: productId });
+ }
 
 // Remove reservation
 export async function removeReserve(productId, userId) {
-  try {
-    // Check if product exists and is reserved by this user
-    const product = await getProduct(productId);
-    if (!product) throw new Error('Product not found');
-    if (!product.is_reserved || product.reserved_by !== userId) {
-      throw new Error('You do not have a reservation for this product');
-    }
-
-    // Update product reservation status
-    const { error } = await supabase
-      .from('products')
-      .update({
-        is_reserved: false,
-        reserved_by: null,
-        reserved_at: null,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', productId);
-
-    if (error) throw error;
-    return true;
-  } catch (error) {
-    console.error('Error removing reservation:', error);
-    throw error;
-  }
-}
+   const actor = await getCurrentUser(); if (!actor || actor.id !== userId) throw new Error('Authentication required');
+   const { marketplaceAction } = await import('./marketplace-api.js'); return marketplaceAction('unreserve', { product_id: productId });
+ }
 
 // List/Sell product with mandatory condition
 export async function listProduct(productData, userId) {
@@ -476,65 +277,6 @@ export async function listProduct(productData, userId) {
     // Linear scale: €0-€100 = €0.50, €100+ = €1.00
     const duration = Math.min(3, Math.max(1, parseInt(productData.duration, 10) || 1));
     const listingFee = 0;
-
-    // Check balance for listing fee
-    const currentBalance = await getBalance(userId);
-    if (currentBalance < listingFee) {
-      throw new Error('Insufficient balance for listing fee. You need at least €' + listingFee.toFixed(2));
-    }
-
-    // Deduct listing fee from user
-    const newBalance = currentBalance - listingFee;
-    await updateBalance(userId, newBalance);
-
-    // Record listing fee transaction for user
-    const { error: txError } = await supabase.from('user_transactions').insert({
-      user_id: userId,
-      amount: -listingFee,
-      transaction_type: 'withdrawal',
-      description: `Listing fee for ${productData.name}`,
-      created_at: new Date().toISOString()
-    });
-    if (txError) console.warn('Failed to record listing fee transaction:', txError);
-
-    // Sync local/session caches so UI reflects new balance
-    try { localStorage.setItem('vendly_balance', String(newBalance)); } catch (e) {}
-    try { sessionStorage.setItem('vendly_balance_cache', JSON.stringify({ userId, balance: newBalance, role: 'user' })); } catch (e) {}
-
-    // Credit listing fee to the canonical admin account first, then fall back to any admin user.
-    let adminUser = null;
-    const { data: adminByEmail } = await supabase
-      .from('users')
-      .select('id, balance, email, role')
-      .eq('email', 'admin@example.com')
-      .maybeSingle();
-
-    if (adminByEmail?.id) {
-      adminUser = adminByEmail;
-    } else {
-      const { data: adminByRole } = await supabase
-        .from('users')
-        .select('id, balance, email, role')
-        .eq('role', 'admin')
-        .limit(1)
-        .maybeSingle();
-      adminUser = adminByRole || null;
-    }
-    
-    if (adminUser) {
-      const adminBalance = parseFloat(adminUser.balance || 0);
-      await updateBalance(adminUser.id, adminBalance + listingFee);
-      
-      // Record income for admin
-      await supabase.from('user_transactions').insert({
-        user_id: adminUser.id,
-        amount: listingFee,
-        transaction_type: 'deposit',
-        description: `Listing fee from ${productData.name}`,
-        reference_id: userId,
-        created_at: new Date().toISOString()
-      });
-    }
 
     // Insert product - match database schema
     const { data, error } = await supabase.from('products').insert([{
@@ -561,17 +303,8 @@ export async function listProduct(productData, userId) {
       updated_at: new Date().toISOString()
     }]).select();
 
-    if (error) {
-      try {
-        await updateBalance(userId, currentBalance);
-        if (adminUser?.id) {
-          await updateBalance(adminUser.id, parseFloat(adminUser.balance || 0));
-        }
-      } catch (rollbackError) {
-        console.error('Failed to rollback balances after product insert error:', rollbackError);
-      }
-      throw error;
-    }
+    if (error) throw error;
+
     return data[0];
   } catch (error) {
     console.error('Error listing product:', error);
@@ -602,57 +335,10 @@ export async function getUserTransactions(userId, limit = 20) {
 }
 
 // Release escrow funds (buyer confirms receipt)
-export async function releaseEscrow(escrowId, userId) {
-  try {
-    // Find the escrow transaction
-    const { data: escrowTx, error: fetchError } = await supabase
-      .from('user_transactions')
-      .select('*')
-      .eq('escrow_id', escrowId)
-      .eq('user_id', userId)
-      .eq('escrow_status', 'pending')
-      .single();
-
-    if (fetchError || !escrowTx) throw new Error('Escrow transaction not found or already processed');
-
-    // Update escrow status to released
-    await supabase
-      .from('user_transactions')
-      .update({
-        escrow_status: 'released',
-        updated_at: new Date().toISOString()
-      })
-      .eq('escrow_id', escrowId);
-
-    // Credit seller
-    const sellerTx = await supabase
-      .from('user_transactions')
-      .select('*')
-      .eq('escrow_id', escrowId)
-      .eq('transaction_type', 'escrow_pending')
-      .single();
-
-    if (sellerTx) {
-      const sellerBalance = await getBalance(sellerTx.user_id);
-      await updateBalance(sellerTx.user_id, sellerBalance + Math.abs(escrowTx.amount));
-
-      await supabase
-        .from('user_transactions')
-        .update({
-          transaction_type: 'sale',
-          escrow_status: 'released',
-          updated_at: new Date().toISOString()
-        })
-        .eq('escrow_id', escrowId)
-        .eq('transaction_type', 'escrow_pending');
-    }
-
-    return true;
-  } catch (error) {
-    console.error('Error releasing escrow:', error);
-    throw error;
-  }
-}
+export async function releaseEscrow(orderId, userId) {
+   const actor = await getCurrentUser(); if (!actor || actor.id !== userId) throw new Error('Authentication required');
+   const { marketplaceAction } = await import('./marketplace-api.js'); return marketplaceAction('confirm', { order_id: orderId });
+ }
 
 // Dispute escrow (initiate dispute resolution)
 export async function disputeEscrow(escrowId, userId, reason) {
@@ -737,17 +423,12 @@ export async function getSellerReviews(sellerId, limit = 10) {
 // Submit review for completed transaction
 export async function submitReview(buyerId, sellerId, productId, rating, comment = '') {
   try {
-    // Check if transaction exists and is completed
-    const { data: transaction, error: txError } = await supabase
-      .from('user_transactions')
-      .select('*')
-      .eq('user_id', buyerId)
-      .eq('reference_id', productId)
-      .eq('transaction_type', 'escrow_hold')
-      .eq('escrow_status', 'released')
-      .single();
-
-    if (txError || !transaction) throw new Error('No completed transaction found for this product');
+    const actor=await getCurrentUser();
+    if(!actor||actor.id!==buyerId||buyerId===sellerId) throw new Error('Review authorization required');
+    if(!Number.isInteger(Number(rating))||Number(rating)<1||Number(rating)>5||String(comment).length>2000) throw new Error('Invalid review');
+    const {data: completed,error: orderError}=await supabase.from('orders').select('id').eq('buyer_id',buyerId).eq('seller_id',sellerId).eq('product_id',productId).eq('status','completed').eq('escrow_released',true).limit(1);
+    if(orderError) throw orderError;
+    if(!completed?.length) throw new Error('A completed purchase is required');
 
     // Insert review
     const { error } = await supabase
@@ -975,34 +656,9 @@ function extractCountry(address) {
 
 // Update order status
 export async function updateOrderStatus(orderId, status, userId) {
-  try {
-    const { data: order, error: fetchError } = await supabase
-      .from('orders')
-      .select('*')
-      .eq('id', orderId)
-      .single();
-
-    if (fetchError || !order) throw new Error('Order not found');
-    if (order.buyer_id !== userId && order.seller_id !== userId) {
-      throw new Error('Unauthorized to update this order');
-    }
-
-    const { error } = await supabase
-      .from('orders')
-      .update({
-        status: status,
-        order_status: status,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', orderId);
-
-    if (error) throw error;
-    return true;
-  } catch (error) {
-    console.error('Error updating order status:', error);
-    throw error;
-  }
-}
+   const actor = await getCurrentUser(); if (!actor || actor.id !== userId) throw new Error('Authentication required');
+   const { marketplaceAction } = await import('./marketplace-api.js'); return marketplaceAction('status', { order_id: orderId, status });
+ }
 
 // Get user orders
 export async function getUserOrders(userId) {
@@ -1333,8 +989,8 @@ export async function getUserConversations(userId) {
       .select(`
         *,
         product:products(*),
-        buyer:users!buyer_id(*),
-        seller:users!seller_id(*)
+        buyer:users!buyer_id(id,username,avatar_url),
+        seller:users!seller_id(id,username,avatar_url)
       `)
       .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`)
       .order('last_message_at', { ascending: false });
@@ -1354,6 +1010,8 @@ export async function getUserConversations(userId) {
 // Check if user can manage product (is owner or admin)
 export async function canManageProduct(productId, userId) {
   try {
+    const actor = await getCurrentUser();
+    if (!actor || actor.id !== userId) return { canManage: false };
     // Get user role
     const { data: userData } = await supabase
       .from('users')
@@ -1397,7 +1055,7 @@ export async function deleteProduct(productId, userId) {
     const { error } = await supabase
       .from('products')
       .delete()
-      .eq('id', productId);
+      .eq('id', productId).select('id').single();
     
     if (error) throw error;
     return { success: true };
@@ -1496,106 +1154,13 @@ export async function getUserRole(userId) {
 }
 
 export async function renewProductListing(productId, userId, durationMonths = 1) {
-  let currentBalance = null;
-  let adminUser = null;
-  let userBalanceUpdated = false;
-  let adminBalanceUpdated = false;
-  try {
-    const duration = Math.min(3, Math.max(1, parseInt(durationMonths, 10) || 1));
-    const listingFee = getListingFeeForDuration(duration);
-    currentBalance = await getBalance(userId);
-
-    if (currentBalance < listingFee) {
-      throw new Error('Insufficient balance for listing fee. You need at least €' + listingFee.toFixed(2));
-    }
-
-    const { data: product, error: productError } = await supabase
-      .from('products')
-      .select('id, seller_id, name, valid_until')
-      .eq('id', productId)
-      .single();
-
-    if (productError) throw productError;
-    if (!product || product.seller_id !== userId) {
-      throw new Error('You do not have permission to renew this product');
-    }
-
-    const newBalance = currentBalance - listingFee;
-    await updateBalance(userId, newBalance);
-    userBalanceUpdated = true;
-
-    await supabase.from('user_transactions').insert({
-      user_id: userId,
-      amount: -listingFee,
-      transaction_type: 'withdrawal',
-      description: `Listing renewal fee for ${product.name}`,
-      created_at: new Date().toISOString()
-    });
-
-    const { data: adminByEmail } = await supabase
-      .from('users')
-      .select('id, balance, email, role')
-      .eq('email', 'admin@example.com')
-      .maybeSingle();
-
-    if (adminByEmail?.id) {
-      adminUser = adminByEmail;
-    } else {
-      const { data: adminByRole } = await supabase
-        .from('users')
-        .select('id, balance, email, role')
-        .eq('role', 'admin')
-        .limit(1)
-        .maybeSingle();
-      adminUser = adminByRole || null;
-    }
-
-    if (adminUser) {
-      const adminBalance = parseFloat(adminUser.balance || 0);
-      await updateBalance(adminUser.id, adminBalance + listingFee);
-      adminBalanceUpdated = true;
-      await supabase.from('user_transactions').insert({
-        user_id: adminUser.id,
-        amount: listingFee,
-        transaction_type: 'deposit',
-        description: `Listing renewal fee from ${product.name}`,
-        reference_id: userId,
-        created_at: new Date().toISOString()
-      });
-    }
-
-    const now = Date.now();
-    const currentValidUntilMs = product.valid_until ? new Date(product.valid_until).getTime() : 0;
-    const startMs = Number.isFinite(currentValidUntilMs) && currentValidUntilMs > now ? currentValidUntilMs : now;
-    const nextValidUntil = new Date(startMs + (duration * 30 * 24 * 60 * 60 * 1000)).toISOString();
-
-    const { data: renewed, error: renewError } = await supabase
-      .from('products')
-      .update({
-        valid_until: nextValidUntil,
-        listing_fee: listingFee,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', productId)
-      .select()
-      .single();
-
-    if (renewError) throw renewError;
-    return renewed;
-  } catch (error) {
-    try {
-      if (userBalanceUpdated && currentBalance !== null) {
-        await updateBalance(userId, currentBalance);
-      }
-      if (adminBalanceUpdated && adminUser?.id) {
-        await updateBalance(adminUser.id, parseFloat(adminUser.balance || 0));
-      }
-    } catch (rollbackError) {
-      console.error('Error rolling back renewal balances:', rollbackError);
-    }
-    console.error('Error renewing product listing:', error);
-    throw error;
-  }
+  const duration = Number(durationMonths);
+  if (![1, 2, 3].includes(duration)) throw new Error('Listing duration must be 1, 2 or 3 months');
+  const actor = await getCurrentUser();
+  if (!actor || actor.id !== userId) throw new Error('Authentication required');
+  const { marketplaceAction } = await import('./marketplace-api.js');
+  const result = await marketplaceAction('renew', { product_id: productId, duration });
+  return result.product;
 }
 
 // ============================
@@ -1633,7 +1198,7 @@ export async function updateUserProfile(userId, profileData) {
 export async function getUserProfile(userId) {
   try {
     const { data, error } = await supabase
-      .from('users')
+      .from('my_account')
       .select('*')
       .eq('id', userId)
       .single();
@@ -1704,17 +1269,13 @@ export async function isProductFavorited(userId, productId) {
       .select('id')
       .eq('user_id', userId)
       .eq('product_id', productId)
-      .single();
+      .maybeSingle();
 
-    if (error && error.code !== 'PGRST116') throw error; // PGRST116 is "not found"
+    if (error) throw error; // PGRST116 is "not found"
     return !!data;
   } catch (error) {
     console.error('Error checking favorite status:', error);
-    // If table doesn't exist, return false
-    if (error.message.includes('relation "public.favorites" does not exist')) {
-      return false;
-    }
-    return false;
+    throw error;
   }
 }
 
@@ -1755,9 +1316,11 @@ export async function getUserFavorites(userId, limit = 100) {
 export async function uploadImage(file, userId, folder = 'products') {
   try {
     // Create unique filename
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${userId}_${Date.now()}.${fileExt}`;
-    const filePath = `${folder}/${fileName}`;
+    const actor = await getCurrentUser();
+    if (!actor || actor.id !== userId) throw new Error('Authentication required');
+    if (!['products','avatars','chat'].includes(folder)) throw new Error('Invalid upload folder');
+    const fileExt = validateUpload(file, folder);
+    const filePath = `${folder}/${actor.id}/${crypto.randomUUID()}.${fileExt}`;
 
     // Upload file
     const { data, error } = await supabase.storage

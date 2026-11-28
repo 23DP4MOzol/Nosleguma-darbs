@@ -2,6 +2,28 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
+<!-- VENDLY LOADER: covers the page and blocks clicks until src/main.js calls window.vendlyReady() (8 s fallback). -->
+<style id="vendlyLoaderStyle">
+html::before,html::after{content:"";position:fixed;z-index:2147483000;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}
+html::before{inset:0;background:#f8fafc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='112' viewBox='0 0 160 112'%3E%3Crect x='52' y='0' width='56' height='56' rx='16' fill='%230d9488'/%3E%3Cg transform='translate(63 11) scale(1.4)' fill='%23fff'%3E%3Cpath d='M17,18C15.89,18 15,18.89 15,20A2,2 0 0,0 17,22A2,2 0 0,0 19,20C19,18.89 18.1,18 17,18M1,2V4H3L6.6,11.59L5.24,14.04C5.09,14.32 5,14.65 5,15A2,2 0 0,0 7,17H19V15H7.42A0.25,0.25 0 0,1 7.17,14.75C7.17,14.7 7.18,14.66 7.2,14.63L8.1,13H15.55C16.3,13 16.96,12.58 17.3,11.97L20.88,5.5C20.95,5.34 21,5.17 21,5A1,1 0 0,0 20,4H5.21L4.27,2M7,18C5.89,18 5,18.89 5,20A2,2 0 0,0 7,22A2,2 0 0,0 9,20C9,18.89 8.1,18 7,18Z'/%3E%3C/g%3E%3Ctext x='80' y='96' text-anchor='middle' font-family='Inter,Segoe UI,system-ui,sans-serif' font-weight='800' font-size='22' letter-spacing='2' fill='%230f172a'%3EVENDLY%3C/text%3E%3C/svg%3E") no-repeat center calc(50% - 24px)/160px 112px}
+html::after{left:50%;top:calc(50% + 56px);width:26px;height:26px;margin-left:-13px;border-radius:50%;border:3px solid rgba(13,148,136,.18);border-top-color:#0d9488;z-index:2147483001}
+html.vl-dark::before{background-color:#0f172a;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='112' viewBox='0 0 160 112'%3E%3Crect x='52' y='0' width='56' height='56' rx='16' fill='%2314b8a6'/%3E%3Cg transform='translate(63 11) scale(1.4)' fill='%23fff'%3E%3Cpath d='M17,18C15.89,18 15,18.89 15,20A2,2 0 0,0 17,22A2,2 0 0,0 19,20C19,18.89 18.1,18 17,18M1,2V4H3L6.6,11.59L5.24,14.04C5.09,14.32 5,14.65 5,15A2,2 0 0,0 7,17H19V15H7.42A0.25,0.25 0 0,1 7.17,14.75C7.17,14.7 7.18,14.66 7.2,14.63L8.1,13H15.55C16.3,13 16.96,12.58 17.3,11.97L20.88,5.5C20.95,5.34 21,5.17 21,5A1,1 0 0,0 20,4H5.21L4.27,2M7,18C5.89,18 5,18.89 5,20A2,2 0 0,0 7,22A2,2 0 0,0 9,20C9,18.89 8.1,18 7,18Z'/%3E%3C/g%3E%3Ctext x='80' y='96' text-anchor='middle' font-family='Inter,Segoe UI,system-ui,sans-serif' font-weight='800' font-size='22' letter-spacing='2' fill='%23f1f5f9'%3EVENDLY%3C/text%3E%3C/svg%3E")}
+html.vl-dark::after{border-color:rgba(45,212,191,.2);border-top-color:#2dd4bf}
+html.vl-loading::before,html.vl-loading::after{opacity:1;visibility:visible;pointer-events:auto;transition:none}
+html.vl-loading::after{animation:vl-spin .8s linear infinite,vl-in .2s ease .35s both}
+html.vl-loading,html.vl-loading body{overflow:hidden}
+@keyframes vl-spin{to{transform:rotate(360deg)}}
+@keyframes vl-in{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){html.vl-loading::after{animation:none}}
+</style>
+<script>
+(function(){var d=document.documentElement,t,done=false,ev=['click','dblclick','mousedown','pointerdown','touchstart','submit','keydown'];
+try{t=localStorage.getItem('theme')}catch(e){}if(t==='dark')d.classList.add('vl-dark');d.classList.add('vl-loading');d.setAttribute('aria-busy','true');
+function block(e){if(!d.classList.contains('vl-loading'))return;if(e.type==='keydown'&&!/^(Enter| |Spacebar|Tab)$/.test(e.key))return;e.preventDefault();e.stopPropagation();}
+ev.forEach(function(n){addEventListener(n,block,{capture:true,passive:false})});
+window.vendlyReady=function(){if(done)return;done=true;d.classList.remove('vl-loading');d.removeAttribute('aria-busy');ev.forEach(function(n){removeEventListener(n,block,{capture:true})});};
+setTimeout(window.vendlyReady,8000);})();
+</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-i18n="orders_page_title">My Orders - Vendly</title>
   <link rel="icon" href="./assets/vendly-logo.svg" type="image/svg+xml">

@@ -83,7 +83,7 @@ const enKeys = collectKeysForLang('en');
 const lvKeys = collectKeysForLang('lv');
 
 const usedKeys = new Set();
-const skipDirs = new Set(['node_modules', '.git', 'dist']);
+const skipDirs = new Set(['node_modules', '.git', 'dist', '.cache']);
 const targetExt = new Set(['.html', '.js']);
 
 function walk(dir) {
@@ -121,3 +121,5 @@ console.log(JSON.stringify({
   usedMissingInLv,
   enMissingInLv
 }, null, 2));
+
+process.exitCode = usedMissingInEn.length || usedMissingInLv.length || enMissingInLv.length ? 1 : 0;

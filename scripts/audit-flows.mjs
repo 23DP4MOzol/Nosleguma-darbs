@@ -37,7 +37,7 @@ async function fixture({ signedIn = true, failTable, fixtureProduct = product, o
     if (isMutation) mutations.push({ table, method, payload });
     if (url.pathname.endsWith('/user')) data = fixtureUser;
     else if (url.pathname.endsWith('/token')) data = session;
-    else if (table === 'users') data = fixtureProfile ? [fixtureProfile] : [];
+    else if (['users','my_account'].includes(table)) data = fixtureProfile ? [fixtureProfile] : [];
     else if (table === 'products') data = fixtureProduct ? [fixtureProduct] : [];
     else if (table === 'orders') data = orders;
     else if (table === 'platform_settings') data = [{ id: 1, disable_listing: false, disable_buying: false }];
@@ -86,7 +86,7 @@ try {
     try {
       await f.page.goto(`${baseURL}/admin.html`);
       await f.page.waitForFunction(() => document.querySelector('#globalConfirmMessage')?.innerText.includes('Access denied'));
-      assert(!f.mutations.some(m => m.table === 'users' && m.payload?.role === 'admin'));
+      assert(!f.mutations.some(m => m.['users','my_account'].includes(table) && m.payload?.role === 'admin'));
     } finally { await f.context.close(); }
   });
   for (const [label, changes] of [['own', {}], ['sold out', { stock: 0, seller_id: 'other' }], ['expired', { valid_until: '2020-01-01', seller_id: 'other' }], ['reserved by someone else', { is_reserved: true, reserved_by: 'someone-else', seller_id: 'other' }]]) {

@@ -1,7 +1,9 @@
+import { escapeHtml } from '../html.js';
+import { NO_IMAGE } from '../placeholder.js';
 import { supabase, getCurrentUser, logoutUser, uploadAvatar } from '../supabase.js';
 import { i18n } from '../i18n.js';
 import { themeManager } from '../theme.js';
-import { showInfoModal } from '../ui/modal.js';
+import { showInfoModal, showConfirmModal } from '../ui/modal.js';
 
 // ============================
 // Authentication Check - Redirect guests to login
@@ -40,7 +42,7 @@ async function loadUserProfile() {
   try {
     // Get user data from custom users table
     const { data: userData, error } = await supabase
-      .from('users')
+      .from('my_account')
       .select('*')
       .eq('id', currentUser.id)
       .single();
@@ -55,7 +57,7 @@ async function loadUserProfile() {
     if (!resolvedUserData && currentUser?.email) {
       try {
         const { data: emailUser, error: emailError } = await supabase
-          .from('users')
+          .from('my_account')
           .select('*')
           .eq('email', currentUser.email)
           .maybeSingle();
@@ -82,8 +84,7 @@ async function loadUserProfile() {
     let profileBalance = 0;
     if (resolvedUserData && typeof resolvedUserData.balance !== 'undefined' && resolvedUserData.balance !== null) {
       profileBalance = parseFloat(resolvedUserData.balance) || 0;
-    } else if (currentUser.user_metadata && (currentUser.user_metadata.balance || currentUser.user_metadata.wallet?.balance)) {
-      profileBalance = parseFloat(currentUser.user_metadata.balance || currentUser.user_metadata.wallet.balance) || 0;
+
     } else if (localStorage.getItem('vendly_balance')) {
       profileBalance = parseFloat(localStorage.getItem('vendly_balance')) || 0;
     }
@@ -200,7 +201,11 @@ async function loadUserProfile() {
 // ============================
 // Save Profile
 // ============================
-document.getElementById('saveProfileBtn')?.addEventListener('click', async () => {
+document.getElementById('saveProfileBtn')?.addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
   const currentUser = await checkAuth();
   if (!currentUser) return;
 
@@ -210,6 +215,8 @@ document.getElementById('saveProfileBtn')?.addEventListener('click', async () =>
   let avatarUrl = document.getElementById('avatarUrlInput')?.value?.trim() || '';
 
   try {
+    if (!username || username.length > 80) throw new Error(i18n.t('profile_username_invalid'));
+    if (avatarUrl && !/^https?:\/\//i.test(avatarUrl)) throw new Error(i18n.t('profile_avatar_invalid'));
     const fileRadio = document.querySelector('input[name="avatarType"][value="file"]');
     if (fileRadio?.checked) {
       const fileInput = document.getElementById('avatarFileInput');
@@ -280,7 +287,7 @@ document.getElementById('saveProfileBtn')?.addEventListener('click', async () =>
       const result = await supabase
         .from('users')
         .update(updates)
-        .eq(targetColumn, targetValue);
+        .eq(targetColumn, targetValue).select('id').single();
 
       error = result.error || null;
       if (!error) break;
@@ -310,13 +317,14 @@ document.getElementById('saveProfileBtn')?.addEventListener('click', async () =>
       }
     }
 
-    await showInfoModal('Profile saved successfully!', 'Success');
+    await showInfoModal(i18n.t('profile_saved'), i18n.t('notifications_title'));
     loadUserProfile();
 
   } catch (error) {
     console.error('Error saving profile:', error);
     await showInfoModal('Error saving profile: ' + error.message, 'Error');
   }
+  } finally { button.disabled = false; }
 });
 
 // ============================
@@ -332,11 +340,7 @@ document.getElementById('previewProfileBtn')?.addEventListener('click', async ()
   const avatarUrl = document.getElementById('avatarUrlInput')?.value?.trim();
 
   // Get user's current products and stats for preview (each query independently try-caught like index.html)
-  const escapeHtml = (text) => {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  };
+
 
   let products = [];
   try {
@@ -371,7 +375,7 @@ document.getElementById('previewProfileBtn')?.addEventListener('click', async ()
   const profileHtml = `
     <div class="profile-header">
       <div class="profile-avatar">
-        ${avatarUrl ? `<img src="${avatarUrl}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">` : username.charAt(0).toUpperCase()}
+        ${avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">` : username.charAt(0).toUpperCase()}
       </div>
       <h2 class="profile-name">${escapeHtml(username)}</h2>
       ${bio ? `<p class="profile-bio">${escapeHtml(bio)}</p>` : ''}
@@ -393,7 +397,7 @@ document.getElementById('previewProfileBtn')?.addEventListener('click', async ()
       <div class="profile-products">
         ${products.length > 0 ? products.map(product => `
           <div class="profile-product-card">
-            <img src="${product.image_url || 'https://placehold.co/200x150/667eea/white?text=No+Image'}" alt="${escapeHtml(product.name)}" class="profile-product-image">
+            <img src="${product.image_url || NO_IMAGE}" alt="${escapeHtml(product.name)}" class="profile-product-image">
             <div class="profile-product-info">
               <h4 class="profile-product-name">${escapeHtml(product.name)}</h4>
               <div class="profile-product-price">€${parseFloat(product.price).toFixed(2)}</div>
@@ -463,33 +467,24 @@ function loadNotificationPrefs() {
   document.getElementById('notifComments').checked = true;
 }
 
-async function saveNotificationPrefs() {
-  const prefs = {
-    orders: !!document.getElementById('notifOrders')?.checked,
-    reviews: !!document.getElementById('notifReviews')?.checked,
-    comments: !!document.getElementById('notifComments')?.checked
-  };
-
-  // Persist server-side when user is signed in
+async function saveNotificationPrefs(event) {
+  const control = event.currentTarget;
+  const previous = !control.checked;
+  document.querySelectorAll('#notifOrders, #notifReviews, #notifComments').forEach(el => el.disabled = true);
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    await supabase.from('users').update({
-      notification_preferences: prefs,
-      notify_orders: prefs.orders,
-      notify_reviews: prefs.reviews,
-      notify_comments: prefs.comments,
-      updated_at: new Date().toISOString()
-    }).eq('id', user.id);
-  } catch (e) {
-    // Ignore server save errors (older schemas may not have columns)
-    console.warn('Could not persist notification prefs to server', e?.message || e);
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) throw new Error('Authentication required');
+    const prefs = { orders: document.getElementById('notifOrders').checked, reviews: document.getElementById('notifReviews').checked, comments: document.getElementById('notifComments').checked };
+    const { error } = await supabase.from('users').update({ notification_preferences: prefs, updated_at: new Date().toISOString() }).eq('id', user.id).select('id').single();
+    if (error) throw error;
+  } catch (error) {
+    control.checked = previous;
+    await showInfoModal(i18n.t('notification_save_failed'), i18n.t('admin_error'));
+  } finally {
+    document.querySelectorAll('#notifOrders, #notifReviews, #notifComments').forEach(el => el.disabled = false);
   }
 }
-
-document.getElementById('notifOrders')?.addEventListener('change', () => saveNotificationPrefs().catch(()=>{}));
-document.getElementById('notifReviews')?.addEventListener('change', () => saveNotificationPrefs().catch(()=>{}));
-document.getElementById('notifComments')?.addEventListener('change', () => saveNotificationPrefs().catch(()=>{}));
+['notifOrders','notifReviews','notifComments'].forEach(id => document.getElementById(id)?.addEventListener('change', saveNotificationPrefs));
 
 document.getElementById('requestNotifPermissionBtn')?.addEventListener('click', async () => {
   if (!('Notification' in window)) {
@@ -515,7 +510,7 @@ document.getElementById('testNotifBtn')?.addEventListener('click', () => {
     const body = i18n.t ? i18n.t('test_notification') : 'This is a test notification from Vendly.';
     // Add to in-page list
     try { window.dispatchEvent(new CustomEvent('vendly_test_notification', { detail: { title, body } })); } catch (e) {}
-    if (Notification && Notification.permission === 'granted') {
+    if ('Notification' in window && Notification.permission === 'granted') {
       new Notification(title, { body });
     } else {
       showInfoModal(i18n.t ? i18n.t('notifications_blocked') : 'Notifications not granted. Use "Request Browser Permission" first.', i18n.t ? i18n.t('notifications_title') : 'Info');
@@ -523,27 +518,6 @@ document.getElementById('testNotifBtn')?.addEventListener('click', () => {
   } catch (e) {
     console.warn('Test notification failed', e);
   }
-});
-
-// Listen for programmatic test events to add to in-page list (navbar listens for realtime but test uses this)
-window.addEventListener('vendly_test_notification', (e) => {
-  try {
-    const { title, body } = e.detail || {};
-    const list = document.getElementById('notificationsList');
-    if (list) {
-      const li = document.createElement('li');
-      li.className = 'notification-item';
-      li.innerHTML = `<div class="notification-title">${title}</div><div class="notification-body">${body}</div><div class="notification-date">${new Date().toLocaleString()}</div>`;
-      list.prepend(li);
-      // update badge via DOM directly
-      const badge = document.getElementById('notifBadge');
-      if (badge) {
-        const current = parseInt(badge.textContent || '0', 10) || 0;
-        badge.style.display = 'inline-block';
-        badge.textContent = String(current + 1);
-      }
-    }
-  } catch (e) {}
 });
 
 // initialize preferences UI
@@ -660,3 +634,17 @@ async function initializePage() {
 
 // Run initialization
 initializePage();
+
+// Account deletion requires a server to remove the Auth identity and preserve financial records.
+document.getElementById('deleteAccountBtn')?.addEventListener('click', async event => {
+  const button=event.currentTarget;
+  if(button.disabled) return;
+  button.disabled=true;
+  try {
+    if(!await showConfirmModal({title:i18n.t('delete_account'),message:i18n.t('delete_account_confirm')})) return;
+    const {data,error}=await supabase.functions.invoke('delete-account',{body:{}});
+    if(error||!data?.success) throw new Error(i18n.t('secure_backend_required'));
+    await logoutUser(); window.location.href='index.html';
+  } catch(error) { await showInfoModal(error.message,i18n.t('admin_error')); }
+  finally {button.disabled=false;}
+});

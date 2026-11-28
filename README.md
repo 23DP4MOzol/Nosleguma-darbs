@@ -984,3 +984,47 @@ Projektā ir pamata PWA atbalsts:
 
 - Pārskati noteikumus: `terms.html` / `terms-lv.html`
 - Jautājumiem izmanto iebūvēto čatu
+
+---
+
+## 🔄 Ideja: Preču maiņa (Swap) — vēl nav ieviesta
+
+> Statuss: **ideja / plānošana**. Kods vēl nav rakstīts.
+
+### Koncepts
+Lietotāji var mainīties ar precēm bez naudas maksājuma par pašu preci. Piemērs: man ir prece par ~5 €, citam lietotājam arī prece par ~5 €. Es nosūtu **maiņas pieprasījumu**, viņš to pieņem, un katrs pats apmaksā savas preces piegādi (DPD / Venipak / Omniva / Latvijas Pasts pakomāts). Tad abi saņem viens otra preci.
+
+### Plūsma
+1. **Piedāvājums** — produkta lapā poga "Piedāvāt maiņu". Izvēlos vienu (vai vairākas) no savām aktīvajām precēm, var pievienot ziņu un, ja vērtības atšķiras, neliela piemaksa (opcionāli, vēlākā versijā).
+2. **Atbilde** — otrs lietotājs: pieņemt / noraidīt / piedāvāt citu preci (pretpiedāvājums). Piedāvājums automātiski beidzas, piem., pēc 48 h.
+3. **Rezervācija** — pēc pieņemšanas abas preces kļūst "Rezervēta maiņai", lai tās nevar nopirkt citi; pārējie atvērtie piedāvājumi uz šīm precēm tiek atcelti.
+4. **Piegāde** — katrs izvēlas pakomātu un apmaksā savu sūtījumu, ievada izsekošanas numuru.
+5. **Apstiprināšana** — katrs atzīmē "Saņemts, atbilst aprakstam". Kad abi apstiprinājuši → maiņa pabeigta, abas preces "Apmainītas".
+6. **Strīds** — ja kāds nesaņem preci vai tā neatbilst, var atvērt strīdu adminam (izmantojot esošo support/audit sistēmu).
+
+### Godīgums un drošība
+- **Maiņas depozīts (ieteicams):** abi uz laiku iesaldē nelielu summu no Vendly bilances (piem., preces vērtību vai fiksētus 5 €). To atbrīvo, kad abi apstiprina saņemšanu. Tas pasargā no situācijas, kad viens nosūta, bet otrs nē. Var izmantot esošo escrow loģiku (`ESCROW-SYSTEM.md`).
+- Maiņu atļaut tikai lietotājiem ar apstiprinātu e-pastu.
+- Ierobežot atvērto piedāvājumu skaitu (piem., max 5 vienlaikus), lai nebūtu spams.
+- Reitingi / atsauksmes pēc maiņas, tāpat kā pēc pirkuma.
+- Visas statusa maiņas tikai caur servera pusi (RPC / Edge Function), nevis tiešiem `update` no pārlūka, un ar RLS.
+
+### Datu modeļa skice (Supabase)
+- `swap_offers` — `id`, `from_user`, `to_user`, `target_product_id`, `status` (`pending` / `accepted` / `rejected` / `cancelled` / `expired` / `shipping` / `completed` / `disputed`), `message`, `cash_adjustment`, `expires_at`, `created_at`.
+- `swap_offer_items` — `offer_id`, `product_id`, `owner_id` (piedāvātās preces).
+- `swap_shipments` — `offer_id`, `sender_id`, `carrier`, `tracking_number`, `shipped_at`, `received_at`.
+- `products.status` papildināt ar `reserved_swap` un `swapped`; produktam karogs `open_to_swap` ("Atvērts maiņai").
+
+### UI vietas
+- Produkta kartītē žetons "🔄 Var mainīt" un filtrs "Tikai maināmās preces".
+- Produkta lapā poga "Piedāvāt maiņu".
+- Jauna sadaļa "Mani maiņas piedāvājumi" (ienākošie / izejošie) `orders.html` vai atsevišķā lapā.
+- Paziņojumi (zvaniņš + realtime) par jaunu piedāvājumu, pieņemšanu, nosūtīšanu.
+- Čatā automātiski izveidota saruna starp abiem lietotājiem.
+
+### Atvērtie jautājumi
+- Vai atļaut maiņu ar piemaksu (5 € prece pret 8 € preci + 3 €)?
+- Vai atļaut "2 pret 1" maiņas?
+- Vai depozīts ir obligāts, vai tikai ieteicams?
+- Vai maiņa iespējama tikai Latvijā, vai arī LT/EE pakomātos?
+- Kā rīkoties, ja viens nosūta, bet otrs N dienu laikā nenosūta (automātiska atcelšana + depozīta atdošana)?
