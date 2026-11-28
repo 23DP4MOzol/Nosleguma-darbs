@@ -89,7 +89,7 @@ function showBrowserNotification(title, body, data = {}) {
   if (!('Notification' in window)) return;
   if (Notification.permission === 'granted') {
     try {
-      const n = new Notification(title, { body, data, badge: '/assets/vendly-logo.svg' });
+      const n = new Notification(title, { body, data, icon: '/icon-192.png', badge: '/favicon-32.png' });
       n.onclick = () => {
         window.focus();
         if (data?.url) window.location.href = data.url;

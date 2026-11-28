@@ -5,7 +5,7 @@ function injectModal() {
   const wrapper = document.createElement('div');
   wrapper.innerHTML = `
   <div id="globalConfirmModal" role="dialog" aria-modal="true" aria-labelledby="globalConfirmTitle" aria-describedby="globalConfirmMessage" style="display:none;position:fixed;inset:0;align-items:center;justify-content:center;z-index:9999;">
-    <div id="globalConfirmOverlay" style="position:absolute;inset:0;background:rgba(0,0,0,0.45);backdrop-filter:blur(2px);"></div>
+    <div id="globalConfirmOverlay" style="position:absolute;inset:0;background:rgba(2,6,23,0.72);"></div>
     <div id="globalConfirmContent" style="position:relative;z-index:10000;width:520px;max-width:calc(100% - 40px);background:var(--card-bg,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:18px;box-shadow:0 12px 40px rgba(2,6,23,0.12);">
       <button type="button" id="globalConfirmClose" aria-label="Close" style="position:absolute;right:10px;top:8px;background:none;border:none;font-size:20px;cursor:pointer;">×</button>
       <h3 id="globalConfirmTitle" style="margin:0 0 6px 0;font-size:1.1rem;color:var(--primary,#0f766e);"></h3>

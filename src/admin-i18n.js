@@ -369,6 +369,268 @@ const LV_PREFIX = {
   'Total:': 'Kopā:'
 };
 
+// ---------------------------------------------------------------------
+// Rest of the site (checkout, login, settings, reviews, chat, …).
+// Admin entries above win when both define the same phrase.
+// ---------------------------------------------------------------------
+const SITE_LV = {
+  // Checkout popup
+  'Quantity': 'Daudzums',
+  'Delivery Method': 'Piegādes veids',
+  'Meetup': 'Tikšanās',
+  'Shipping': 'Piegāde',
+  'Meeting Location': 'Tikšanās vieta',
+  'Preferred Date & Time': 'Vēlamais datums un laiks',
+  'Additional Notes (optional)': 'Papildu piezīmes (nav obligāti)',
+  'About Meetup': 'Par tikšanos',
+  'Meet the seller in person to inspect the item before payment. No shipping fees!': 'Satieciet pārdevēju klātienē un apskatiet preci pirms maksājuma. Bez piegādes maksas!',
+  'Shipping Country': 'Piegādes valsts',
+  'Latvia': 'Latvija',
+  'Lithuania': 'Lietuva',
+  'Estonia': 'Igaunija',
+  'Select Carrier & Service': 'Izvēlieties pārvadātāju un pakalpojumu',
+  'Omniva Parcel Locker': 'Omniva pakomāts',
+  'DPD Pickup Point': 'DPD izsniegšanas punkts',
+  'DPD Courier': 'DPD kurjers',
+  'Venipak Pickup Point': 'Venipak izsniegšanas punkts',
+  'Venipak Courier': 'Venipak kurjers',
+  '1-3 days': '1–3 dienas',
+  '1-2 days': '1–2 dienas',
+  'Select Parcel Locker': 'Izvēlieties pakomātu',
+  'Search by city or address': 'Meklēt pēc pilsētas vai adreses',
+  'No parcel lockers available for this carrier.': 'Šim pārvadātājam nav pieejamu pakomātu.',
+  'Recipient Name': 'Saņēmēja vārds',
+  'Phone Number': 'Tālruņa numurs',
+  'Street Address': 'Iela, māja, dzīvoklis',
+  'City': 'Pilsēta',
+  'Postal Code': 'Pasta indekss',
+  'Shipping Cost': 'Piegādes izmaksas',
+  'Order Summary': 'Pasūtījuma kopsavilkums',
+  'Subtotal': 'Starpsumma',
+  'Delivery': 'Piegāde',
+  'Total': 'Kopā',
+  'Proceed to Payment': 'Pāriet uz apmaksu',
+  'Creating order': 'Izveido pasūtījumu',
+  'Any special instructions': 'Papildu norādes',
+  'e.g., Starbucks, Brīvības iela 372, Rīga': 'piem., kafejnīca, Brīvības iela 372, Rīga',
+  'Please log in to continue': 'Lūdzu, piesakieties, lai turpinātu',
+  'Authentication Required': 'Nepieciešama pieteikšanās',
+  'Invalid quantity': 'Nederīgs daudzums',
+  'Validation Error': 'Pārbaudes kļūda',
+  'Please specify a meeting location': 'Lūdzu, norādiet tikšanās vietu',
+  'Please select a shipping carrier': 'Lūdzu, izvēlieties pārvadātāju',
+  'Please select a parcel locker': 'Lūdzu, izvēlieties pakomātu',
+  'Please fill in all shipping address fields': 'Lūdzu, aizpildiet visus piegādes adreses laukus',
+  'Order created successfully! Redirecting to payment': 'Pasūtījums izveidots! Pāriet uz apmaksu',
+  'Your location': 'Jūsu atrašanās vieta',
+  'Search locker, address, city': 'Meklēt pakomātu, adresi, pilsētu',
+  'Parcel locker map': 'Pakomātu karte',
+  'No lockers found for selected country/search.': 'Izvēlētajai valstij vai meklējumam pakomāti netika atrasti.',
+  'Location enabled, but no lockers with coordinates were found in this filter.': 'Atrašanās vieta ieslēgta, bet šajā filtrā nav pakomātu ar koordinātām.',
+  'Use my location': 'Izmantot manu atrašanās vietu',
+  'Street, house, apartment': 'Iela, māja, dzīvoklis',
+  'Full name': 'Vārds, uzvārds',
+  'e.g. Riga': 'piem., Rīga',
+  'Reason for cancellation (optional)': 'Atcelšanas iemesls (nav obligāti)',
+  'Enter tracking number': 'Ievadiet izsekošanas numuru',
+
+  // Generic dialog titles / buttons
+  'Info': 'Informācija',
+  'Error': 'Kļūda',
+  'Success': 'Izdevās',
+  'Close': 'Aizvērt',
+  'Confirm': 'Apstiprināt',
+  'Unsupported': 'Nav atbalstīts',
+  'Unavailable': 'Nav pieejams',
+  'Back': 'Atpakaļ',
+  'Report': 'Ziņot',
+  'Unknown error': 'Nezināma kļūda',
+  'Please try again.': 'Lūdzu, mēģiniet vēlreiz.',
+  'Please login first': 'Lūdzu, vispirms piesakieties',
+  'Please log in first': 'Lūdzu, vispirms piesakieties',
+
+  // Login / verification / password
+  'Email Verification Required': 'Nepieciešama e-pasta apstiprināšana',
+  'Resend verification email': 'Nosūtīt apstiprinājuma e-pastu vēlreiz',
+  'Resend Verification Email': 'Nosūtīt apstiprinājuma e-pastu vēlreiz',
+  'Logging in': 'Notiek pieteikšanās',
+  'Please enter your email address.': 'Lūdzu, ievadiet savu e-pasta adresi.',
+  'Please fill in all fields.': 'Lūdzu, aizpildiet visus laukus.',
+  'Error resending verification email.': 'Kļūda, atkārtoti sūtot apstiprinājuma e-pastu.',
+  'Please check your email inbox and click the verification link.': 'Lūdzu, pārbaudiet e-pastu un noklikšķiniet uz apstiprinājuma saites.',
+  "If you don't see the email, check your spam folder.": 'Ja e-pastu neredzat, pārbaudiet surogātpasta mapi.',
+  'You can request another email in 60 seconds.': 'Jaunu e-pastu varēsiet pieprasīt pēc 60 sekundēm.',
+  'Verification Email Sent': 'Apstiprinājuma e-pasts nosūtīts',
+  'Error sending reset link.': 'Kļūda, sūtot paroles atjaunošanas saiti.',
+  'Check your email inbox for the password reset link.': 'Pārbaudiet e-pastu — tur būs paroles atjaunošanas saite.',
+  'The link will expire in 24 hours.': 'Saite būs derīga 24 stundas.',
+  'Reset Link Sent': 'Atjaunošanas saite nosūtīta',
+  'Your password reset link is valid.': 'Jūsu paroles atjaunošanas saite ir derīga.',
+  'Please enter your new password below.': 'Lūdzu, zemāk ievadiet jauno paroli.',
+  'After changing your password, you will need to log in again.': 'Pēc paroles maiņas jums būs jāpiesakās vēlreiz.',
+  'After saving, you will need to log in again.': 'Pēc saglabāšanas jums būs jāpiesakās vēlreiz.',
+  'Password Reset Link Valid': 'Paroles atjaunošanas saite ir derīga',
+  'Unable to process the password reset link.': 'Neizdevās apstrādāt paroles atjaunošanas saiti.',
+  'Please try again or request a new reset link.': 'Lūdzu, mēģiniet vēlreiz vai pieprasiet jaunu saiti.',
+  'Password Reset Issue': 'Problēma ar paroles atjaunošanu',
+  'Password reset error.': 'Paroles atjaunošanas kļūda.',
+  'Password Reset Error': 'Paroles atjaunošanas kļūda',
+  'Password Reset': 'Paroles atjaunošana',
+  'Your email address has been confirmed. You are now logged in.': 'Jūsu e-pasta adrese ir apstiprināta. Jūs esat pieteicies.',
+  'Welcome to Vendly!': 'Laipni lūdzam Vendly!',
+  'Email Verified Successfully': 'E-pasts veiksmīgi apstiprināts',
+  'Email Verified Successfully!': 'E-pasts veiksmīgi apstiprināts!',
+  'Email Verified': 'E-pasts apstiprināts',
+  'The verification link was received, but there was a network issue processing it.': 'Apstiprinājuma saite saņemta, bet to apstrādājot radās tīkla kļūda.',
+  'Please try logging in with your email and password.': 'Lūdzu, mēģiniet pieteikties ar e-pastu un paroli.',
+  'Please try logging in or request a new verification email.': 'Lūdzu, mēģiniet pieteikties vai pieprasiet jaunu apstiprinājuma e-pastu.',
+  'Unable to verify email.': 'Neizdevās apstiprināt e-pastu.',
+  'Verification Issue': 'Apstiprināšanas problēma',
+  'Your verification link is being processed.': 'Jūsu apstiprinājuma saite tiek apstrādāta.',
+  'If your email is not confirmed yet, please wait a moment and refresh the page.': 'Ja e-pasts vēl nav apstiprināts, uzgaidiet brīdi un atsvaidziniet lapu.',
+  'Verification in Progress': 'Notiek apstiprināšana',
+  'Verification Pending': 'Gaida apstiprinājumu',
+  'There was an error processing your verification link.': 'Apstrādājot apstiprinājuma saiti, radās kļūda.',
+  'Verification Error': 'Apstiprināšanas kļūda',
+  'Please also check your spam folder.': 'Lūdzu, pārbaudiet arī surogātpasta mapi.',
+  'For security reasons, please log in again.': 'Drošības nolūkos, lūdzu, piesakieties vēlreiz.',
+  'Your Supabase credentials are incorrect.': 'Supabase piekļuves dati nav pareizi.',
+  'Invalid API Key': 'Nederīga API atslēga',
+
+  // Register
+  'This email address is already registered in our system.': 'Šī e-pasta adrese jau ir reģistrēta.',
+  'If you already have an account, please log in instead.': 'Ja jums jau ir konts, lūdzu, piesakieties.',
+  'Email Already Registered': 'E-pasts jau reģistrēts',
+  'Please check your email inbox for the verification link before signing in.': 'Pirms pieteikšanās, lūdzu, atveriet apstiprinājuma saiti savā e-pastā.',
+  'Please choose a different password.': 'Lūdzu, izvēlieties citu paroli.',
+  'Password Error': 'Paroles kļūda',
+  'Unable to connect to the server.': 'Neizdevās savienoties ar serveri.',
+  'Please check your internet connection and try again.': 'Lūdzu, pārbaudiet interneta savienojumu un mēģiniet vēlreiz.',
+  'Network Error': 'Tīkla kļūda',
+  'Please try again or contact support if the problem persists.': 'Lūdzu, mēģiniet vēlreiz vai sazinieties ar atbalstu, ja problēma atkārtojas.',
+  'Registration Error': 'Reģistrācijas kļūda',
+
+  // Settings
+  'Browser does not support notifications': 'Pārlūks neatbalsta paziņojumus',
+  'Please fill in both password fields.': 'Lūdzu, aizpildiet abus paroles laukus.',
+  'Password must be at least 6 characters long.': 'Parolei jābūt vismaz 6 rakstzīmes garai.',
+  'Passwords do not match. Please try again.': 'Paroles nesakrīt. Lūdzu, mēģiniet vēlreiz.',
+  'Error Changing Password': 'Kļūda, mainot paroli',
+  'Password Changed Successfully!': 'Parole veiksmīgi nomainīta!',
+  'Your password has been updated.': 'Jūsu parole ir atjaunināta.',
+  'Enter new password': 'Ievadiet jauno paroli',
+  'Confirm new password': 'Apstipriniet jauno paroli',
+  'e.g., Electronics, Vintage Clothing, Handmade Items': 'piem., elektronika, vintāža apģērbi, rokdarbi',
+  'No products yet.': 'Vēl nav produktu.',
+  'No comment': 'Bez komentāra',
+  'Account deleted successfully': 'Konts veiksmīgi dzēsts',
+  'Error deleting account': 'Kļūda, dzēšot kontu',
+  'Error signing out': 'Kļūda, izrakstoties',
+  'Logged out successfully': 'Veiksmīgi izrakstījāties',
+  'You must be logged in to access settings.': 'Lai atvērtu iestatījumus, jums jāpiesakās.',
+
+  // Reviews / seller profile
+  'No reviews yet.': 'Vēl nav atsauksmju.',
+  'Leave a Review': 'Atstāt atsauksmi',
+  'Rating *': 'Vērtējums *',
+  'Select rating': 'Izvēlieties vērtējumu',
+  '5 stars': '5 zvaigznes',
+  '4 stars': '4 zvaigznes',
+  '3 stars': '3 zvaigznes',
+  '2 stars': '2 zvaigznes',
+  '1 star': '1 zvaigzne',
+  'Comment': 'Komentārs',
+  'Share your experience with this seller': 'Pastāstiet par savu pieredzi ar šo pārdevēju',
+  'Submit Review': 'Iesniegt atsauksmi',
+  'Submitting': 'Iesniedz',
+  'You have already reviewed this seller.': 'Jūs jau esat novērtējis šo pārdevēju.',
+  'You have already reviewed this seller': 'Jūs jau esat novērtējis šo pārdevēju',
+  'Review submitted successfully!': 'Atsauksme veiksmīgi iesniegta!',
+  'Please select a valid rating': 'Lūdzu, izvēlieties derīgu vērtējumu',
+
+  // Edit listing popup
+  'Edit Product': 'Rediģēt produktu',
+  'Product Name': 'Produkta nosaukums',
+  'Price (€)': 'Cena (€)',
+  'Category': 'Kategorija',
+  'Electronics': 'Elektronika',
+  'Clothing': 'Apģērbs',
+  'Furniture': 'Mēbeles',
+  'Books': 'Grāmatas',
+  'Sports': 'Sports',
+  'Home': 'Mājai',
+  'Vehicles': 'Transportlīdzekļi',
+  'Other': 'Citi',
+  'New': 'Jauns',
+  'Like New': 'Kā jauns',
+  'Good': 'Labs',
+  'Fair': 'Apmierinošs',
+  'Poor': 'Slikts',
+  'Location': 'Atrašanās vieta',
+  'Image URL': 'Attēla URL',
+  'Save Changes': 'Saglabāt izmaiņas',
+  'Product updated successfully!': 'Produkts veiksmīgi atjaunināts!',
+  'Unnamed Product': 'Produkts bez nosaukuma',
+  'Delete Listing': 'Dzēst sludinājumu',
+
+  // Sell page
+  'Fill out the form to see your product preview': 'Aizpildiet formu, lai redzētu produkta priekšskatījumu',
+  'Crop Image': 'Apgriezt attēlu',
+  'Crop & Save': 'Apgriezt un saglabāt',
+  'Listing Disabled': 'Sludināšana atspējota',
+  'Listing is currently disabled by admin. Please try again later.': 'Administrators pašlaik ir atspējojis sludināšanu. Lūdzu, mēģiniet vēlāk.',
+  'Buying is currently disabled by admin.': 'Administrators pašlaik ir atspējojis pirkšanu.',
+  'Buying is currently disabled by admin. Please try again later.': 'Administrators pašlaik ir atspējojis pirkšanu. Lūdzu, mēģiniet vēlāk.',
+  '2 Months - +€0.50': '2 mēneši — +€0.50',
+  '3 Months - +€1.00': '3 mēneši — +€1.00',
+
+  // Balance / products
+  'Failed to load listings.': 'Neizdevās ielādēt sludinājumus.',
+  'Please log in to view your products.': 'Lūdzu, piesakieties, lai redzētu savus produktus.',
+  'Funds added successfully!': 'Līdzekļi veiksmīgi pievienoti!',
+  'Failed to add funds': 'Neizdevās pievienot līdzekļus',
+  'Enter a valid amount': 'Ievadiet derīgu summu',
+  'Amount in €': 'Summa €',
+
+  // Chat & support
+  'Chat categories': 'Sarunu kategorijas',
+  'Pin chat': 'Piespraust sarunu',
+  'Unpin chat': 'Atspraust sarunu',
+  'Pin conversation': 'Piespraust sarunu',
+  'Open support': 'Atvērt atbalstu',
+  'Add file': 'Pievienot failu',
+  'Support stays pinned': 'Atbalsts vienmēr ir piesprausts',
+  'Refresh support': 'Atsvaidzināt atbalstu',
+  'Report this chat to support': 'Ziņot par šo sarunu atbalstam',
+  'Start a support thread here.': 'Sāciet sarunu ar atbalstu šeit.',
+  'Send a message below and we will open or continue your support case.': 'Nosūtiet ziņu zemāk, un mēs atvērsim vai turpināsim jūsu atbalsta pieteikumu.',
+  'Run the SQL file added with this change before using support chat.': 'Pirms atbalsta čata lietošanas palaidiet šīs izmaiņas SQL failu.',
+  'Report this conversation': 'Ziņot par šo sarunu',
+  'Report message': 'Ziņot par ziņu',
+  'Send this message to support for review?': 'Nosūtīt šo ziņu atbalstam pārskatīšanai?',
+  'The conversation was forwarded to support.': 'Saruna pārsūtīta atbalstam.',
+  'The message was reported to support.': 'Ziņa nosūtīta atbalstam.',
+  'New message': 'Jauna ziņa',
+  'Sent an attachment': 'Nosūtīja pielikumu',
+  'Item reserved': 'Prece rezervēta',
+  'Type your question': 'Ierakstiet savu jautājumu',
+  'No response': 'Nav atbildes'
+};
+for (const [en, lv] of Object.entries(SITE_LV)) if (!(en in LV)) LV[en] = lv;
+
+Object.assign(LV_PREFIX, {
+  'Failed to create order:': 'Neizdevās izveidot pasūtījumu:',
+  'Failed to submit review:': 'Neizdevās iesniegt atsauksmi:',
+  'Failed to load listings:': 'Neizdevās ielādēt sludinājumus:',
+  'Error saving profile:': 'Kļūda, saglabājot profilu:',
+  'Error:': 'Kļūda:',
+  'Authentication Error:': 'Autentifikācijas kļūda:',
+  'Closest lockers:': 'Tuvākie pakomāti:',
+  'Resend in': 'Atkārtoti pēc',
+  'Resend available in': 'Atkārtoti varēs sūtīt pēc',
+  'Status:': 'Statuss:'
+});
+
 const PREFIXES = Object.entries(LV_PREFIX).sort((a, b) => b[0].length - a[0].length);
 
 // Leading emoji/symbols/bullets and trailing ":" / "…" / "..." stay untouched.
@@ -376,6 +638,17 @@ const SPLIT_RE = /^([\s\p{Extended_Pictographic}\p{Emoji_Presentation}️‍⃣�
 
 export function translateAdminText(text) {
   if (!text || !/[A-Za-z]{2}/.test(text)) return null;
+  if (text.includes('\n')) {
+    const parts = text.split(/(\n+)/);
+    let changed = false;
+    const out = parts.map((part) => {
+      if (!part.trim() || part.startsWith('\n')) return part;
+      const lv = translateAdminText(part);
+      if (lv) { changed = true; return lv; }
+      return part;
+    });
+    if (changed) return out.join('');
+  }
   const match = SPLIT_RE.exec(text);
   if (!match) return null;
   const [, lead, core, tail] = match;
@@ -411,7 +684,7 @@ function currentLang() {
 
 function shouldSkip(el) {
   return !el || SKIP_TAGS.has(el.tagName) || el.isContentEditable
-    || el.closest('[data-no-translate], .chat-message-text, .message-text, .admin-chat-message-body');
+    || el.closest('[data-no-translate], [data-i18n], .chat-message-text, .message-text, .admin-chat-message-body, .pm-title, .pm-desc, .pm-seller-name, .product-name, .product-description, .seller-name');
 }
 
 function applyToTextNode(node, lang) {
@@ -512,3 +785,6 @@ export function initAdminTranslation() {
   new MutationObserver(() => { observer.disconnect(); run(); observe(); })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 }
+
+// The same translator runs on every page (see main.js).
+export const initSiteTranslation = initAdminTranslation;

@@ -1,9 +1,9 @@
-const CACHE_NAME = 'vendly-static-v2';
+const CACHE_NAME = 'vendly-static-v3';
 const scopeUrl = path => new URL(path, self.registration.scope).href;
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll([
-    scopeUrl('index.html'), scopeUrl('assets/vendly-logo.svg')
+    scopeUrl('index.html'), scopeUrl('favicon.svg')
   ])).then(() => self.skipWaiting()));
 });
 self.addEventListener('message', event => {

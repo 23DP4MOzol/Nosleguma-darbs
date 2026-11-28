@@ -33,6 +33,9 @@ import { showProductModal as openSharedProductModal } from './product-modal.js';
 import './checkout-modal.js';
 import './sw-register.js';
 import { showConfirmModal, showInfoModal } from './ui/modal.js';
+import { initSiteTranslation } from './admin-i18n.js';
+
+initSiteTranslation();
 import { parseProductAttrs, getCategoryDisplayName, renderAttrList } from './category-fields.js';
 import { formatListingPrice, getListingExpiryInfo, isListingExpired } from './listing-utils.js';
 // AI widget disabled - requires Netlify functions setup
