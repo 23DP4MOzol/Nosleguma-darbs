@@ -112,6 +112,7 @@ async function loadTransactions(userId, filter = 'all') {
       };
 
       const getTransactionColor = (type) => {
+        if (parseFloat(tx.amount || 0) > 0) return '#10b981';
         switch(type) {
           case 'deposit': case 'topup': return '#10b981';
           case 'sale': return '#10b981';
@@ -122,6 +123,7 @@ async function loadTransactions(userId, filter = 'all') {
       };
 
       // Translate transaction descriptions
+      const escapeText = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const getTransactionDescription = (tx) => {
         // Check if description contains known patterns
         const desc = tx.description || '';
@@ -131,9 +133,13 @@ async function loadTransactions(userId, filter = 'all') {
           return i18n.t('transaction_topup');
         } else if (desc.toLowerCase().includes('withdrawal') || desc.toLowerCase().includes('withdraw')) {
           return i18n.t('transaction_withdraw');
-        } else if (desc.toLowerCase().includes('listing fee')) {
-          const match = desc.match(/listing fee for (.+)/i);
-          return match ? `${i18n.t('transaction_listing_fee')}: ${match[1]}` : i18n.t('transaction_listing_fee');
+        } else if (/^fee received from/i.test(desc)) {
+          const match = desc.match(/^fee received from ([^:]+):\s*listing (?:fee|renewal)[^:]*:\s*(.+)$/i);
+          return match ? `${i18n.t('transaction_fee_received')} (${escapeText(match[1])}): ${escapeText(match[2])}` : i18n.t('transaction_fee_received');
+        } else if (/listing (fee|renewal)/i.test(desc)) {
+          const match = desc.match(/listing (?:fee|renewal)[^:]*:\s*(.+)$/i) || desc.match(/listing fee for (.+)/i);
+          const label = /renewal/i.test(desc) ? i18n.t('transaction_listing_renewal') : i18n.t('transaction_listing_fee');
+          return match ? `${label}: ${escapeText(match[1])}` : label;
         } else if (desc.toLowerCase().includes('purchase')) {
           const match = desc.match(/purchase[:\s]+(.+)/i);
           return match ? `${i18n.t('transaction_purchase')}: ${match[1]}` : i18n.t('transaction_purchase');
@@ -149,7 +155,8 @@ async function loadTransactions(userId, filter = 'all') {
       };
 
       const amount = Math.abs(parseFloat(tx.amount || 0));
-      const isPositive = ['deposit', 'topup', 'sale', 'refund', 'escrow_release'].includes(tx.transaction_type);
+      // The sign of the stored amount decides (+/-), so a fee the admin receives shows as income.
+      const isPositive = parseFloat(tx.amount || 0) > 0;
 
       div.innerHTML = `
         <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -553,3 +560,13 @@ function setActiveFilter(activeId) {
 
 // Call loadUser after all functions are defined
 loadUser();
+
+// Back from a (test-mode) top-up: confirm it and clean the address bar.
+(() => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('topup') !== 'success') return;
+  const amount = Number(params.get('amount'));
+  history.replaceState(null, '', window.location.pathname);
+  const text = i18n.t('wallet_topup_success').replace('{amount}', Number.isFinite(amount) ? amount.toFixed(2) : '');
+  setTimeout(() => showInfoModal(text, i18n.t('admin_success')), 300);
+})();

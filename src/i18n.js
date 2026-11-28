@@ -1996,3 +1996,31 @@ Object.assign(i18n.strings.lv, {
   email_not_verified_text: 'Lai pieslēgtos, apstipriniet savu e-pasta adresi.',
   check_spam_folder: 'Ja e-pastu neredzat, pārbaudiet surogātpasta mapi.'
 });
+
+// Listing fees, test-mode wallet and transaction labels (2026-11-28)
+Object.assign(i18n.strings.en, {
+  publication_period_1: '1 month · €0.50',
+  publication_period_2: '2 months · €1.00',
+  publication_period_3: '3 months · €1.50',
+  listing_published_paid: 'Listing published. The listing fee of €{fee} was paid from your balance.',
+  listing_fee_insufficient: 'Not enough balance for the listing fee (€{fee}). Add funds on the Balance page and try again.',
+  listing_publish_error: 'Could not publish the listing.',
+  transaction_listing_renewal: 'Listing renewal',
+  transaction_fee_received: 'Listing fee received',
+  wallet_topup_success: '€{amount} was added to your balance (test mode).',
+  wallet_insufficient_balance: 'Not enough balance for this withdrawal.',
+  wallet_amount_error: 'Enter an amount from €1.00 to €5,000.00.'
+});
+Object.assign(i18n.strings.lv, {
+  publication_period_1: '1 mēnesis · €0,50',
+  publication_period_2: '2 mēneši · €1,00',
+  publication_period_3: '3 mēneši · €1,50',
+  listing_published_paid: 'Sludinājums publicēts. Sludinājuma maksa €{fee} norakstīta no jūsu bilances.',
+  listing_fee_insufficient: 'Bilancē nepietiek līdzekļu sludinājuma maksai (€{fee}). Papildiniet bilanci un mēģiniet vēlreiz.',
+  listing_publish_error: 'Neizdevās publicēt sludinājumu.',
+  transaction_listing_renewal: 'Sludinājuma pagarināšana',
+  transaction_fee_received: 'Saņemta sludinājuma maksa',
+  wallet_topup_success: 'Jūsu bilancei pievienoti €{amount} (testa režīms).',
+  wallet_insufficient_balance: 'Bilancē nepietiek līdzekļu šai izmaksai.',
+  wallet_amount_error: 'Ievadiet summu no €1,00 līdz €5 000,00.'
+});

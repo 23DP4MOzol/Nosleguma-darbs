@@ -8,6 +8,7 @@ import { CATEGORY_FIELDS, getCategoryDisplayName, parseProductAttrs } from '../c
 import { getPlatformSettings } from '../platform-settings.js';
 import { logAuditEvent } from '../audit.js';
 import { escapeHtml } from '../html.js';
+import { getListingFeeForDuration } from '../listing-utils.js';
 
 let listingDisabledByAdmin = false;
 let editingProductId = null;
@@ -639,14 +640,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         : await listProduct(productData, user.id);
 
       if (result) {
-        await showInfoModal(editingProduct ? i18n.t('save_listing_changes') : 'Product listed successfully!', 'Success');
+        await showInfoModal(editingProduct ? i18n.t('save_listing_changes') : i18n.t('listing_published_paid').replace('{fee}', getListingFeeForDuration(productData.duration).toFixed(2)), i18n.t('admin_success'));
         form.reset();
         updatePreview();
         window.location.href = editingProduct ? './product.html' : './index.html';
       }
     } catch (error) {
       console.error('Error listing product:', error);
-      await showInfoModal('Error listing product: ' + error.message, 'Error');
+      const feeMatch = /INSUFFICIENT_BALANCE_LISTING_FEE/.test(error.message || '');
+      await showInfoModal(feeMatch
+        ? i18n.t('listing_fee_insufficient').replace('{fee}', getListingFeeForDuration(parseInt(document.getElementById('productDurationInput')?.value, 10)).toFixed(2))
+        : i18n.t('listing_publish_error') + ' ' + (error.message || ''), i18n.t('admin_error') || 'Error');
     } finally {
       if (listingDisabledByAdmin) {
         submitBtn.textContent = 'Listing Disabled';

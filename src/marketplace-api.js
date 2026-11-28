@@ -54,7 +54,16 @@ export async function requestWalletOperation(kind, value) {
     const id = saved?.id || crypto.randomUUID();
     try { sessionStorage.setItem(storageKey, JSON.stringify({ id, amount })); } catch {}
     const { data: result, error } = await supabase.functions.invoke(kind === 'topup' ? 'create-topup-session' : 'request-withdrawal', { body: { amount, request_id: id } });
-    if (error || !result?.success) throw new Error(i18n.t('payment_backend_required'));
+    if (error || !result?.success) {
+      // The server answered and refused (e.g. too low balance, function missing): nothing
+      // happened, so forget this request. Only a network failure keeps it for a safe retry.
+      const answered = error?.name === 'FunctionsHttpError' || (!error && result);
+      if (answered) { try { sessionStorage.removeItem(storageKey); } catch {} }
+      let message = '';
+      try { message = (await error?.context?.json?.())?.error || result?.error || ''; } catch {}
+      if (/insufficient balance/i.test(message)) throw new Error(i18n.t('wallet_insufficient_balance'));
+      throw new Error(i18n.t('payment_backend_required'));
+    }
     if (kind === 'topup') {
       let destination;
       try { destination = new URL(result.checkout_url); } catch { throw new Error(i18n.t('payment_backend_required')); }
