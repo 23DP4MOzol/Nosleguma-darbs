@@ -14,7 +14,7 @@ html.vl-loading::after{animation:vl-spin .8s linear infinite,vl-in .2s ease .35s
 html.vl-loading,html.vl-loading body{overflow:hidden}
 @keyframes vl-spin{to{transform:rotate(360deg)}}
 @keyframes vl-in{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){html.vl-loading::after{animation:none}}
+@media (prefers-reduced-motion:reduce){html.vl-loading::after{animation-duration:1.2s}}
 </style>
 <script>
 (function(){var d=document.documentElement,t,done=false,ev=['click','dblclick','mousedown','pointerdown','touchstart','submit','keydown'];
@@ -106,10 +106,9 @@ setTimeout(window.vendlyReady,8000);})();
     <div class="chat-sidebar">
       <div class="chat-list-header">
         <h3 data-i18n="contacts">Contacts</h3>
-        <button class="btn-icon-small">+</button>
       </div>
       <div class="chat-sidebar-tools">
-        <button class="btn btn-secondary btn-sm" id="supportShortcutBtn" type="button">Support</button>
+        <button class="btn btn-secondary btn-sm" id="supportShortcutBtn" type="button"><span aria-hidden="true">🛟</span> <span data-i18n="support_contact">Contact support</span></button>
       </div>
       <div class="chat-tabs" role="tablist" aria-label="Chat categories">
         <button type="button" class="chat-tab active" data-chat-filter="buying" data-i18n="chat_buying">Buying</button>

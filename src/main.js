@@ -1531,21 +1531,8 @@ async function initializeIndexPage() {
         // Don't open modal if clicking action buttons or like/quick-view button
         if (!e.target.closest('.btn-buy-now') && !e.target.closest('.btn-reserve') && !e.target.closest('.product-like-btn') && !e.target.closest('.btn-quick-view')) {
           recordProductView(product.id);
-          const img = card.querySelector('.product-image');
-          if (document.startViewTransition && img) {
-             img.style.viewTransitionName = 'active-product';
-             document.startViewTransition(() => {
-                // Only one element may carry the name per state: hand it from the card to the popup image.
-                img.style.viewTransitionName = '';
-                showProductModal(product);
-             }).finished.catch(() => {}).finally(() => {
-                img.style.viewTransitionName = '';
-                const modalImg = document.querySelector('.pm-image');
-                if (modalImg) modalImg.style.viewTransitionName = '';
-             });
-          } else {
-             showProductModal(product);
-          }
+          // Open instantly; the popup has its own short CSS entrance animation.
+          showProductModal(product);
         }
       });
 
@@ -1841,7 +1828,7 @@ async function initializeIndexPage() {
     modalBody.innerHTML = `
       <div class="pm">
         <div class="pm-media">
-          <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(product.name)}" class="pm-image" style="view-transition-name: active-product;">
+          <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(product.name)}" class="pm-image" decoding="async">
         </div>
 
         <div class="pm-info">

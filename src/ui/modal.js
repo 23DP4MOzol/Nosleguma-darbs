@@ -4,16 +4,16 @@ function injectModal() {
   if (document.getElementById('globalConfirmModal')) return;
   const wrapper = document.createElement('div');
   wrapper.innerHTML = `
-  <div id="globalConfirmModal" role="dialog" aria-modal="true" aria-labelledby="globalConfirmTitle" aria-describedby="globalConfirmMessage" style="display:none;position:fixed;inset:0;align-items:center;justify-content:center;z-index:9999;">
-    <div id="globalConfirmOverlay" style="position:absolute;inset:0;background:rgba(2,6,23,0.72);"></div>
-    <div id="globalConfirmContent" style="position:relative;z-index:10000;width:520px;max-width:calc(100% - 40px);background:var(--card-bg,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:18px;box-shadow:0 12px 40px rgba(2,6,23,0.12);">
-      <button type="button" id="globalConfirmClose" aria-label="Close" style="position:absolute;right:10px;top:8px;background:none;border:none;font-size:20px;cursor:pointer;">×</button>
-      <h3 id="globalConfirmTitle" style="margin:0 0 6px 0;font-size:1.1rem;color:var(--primary,#0f766e);"></h3>
-      <div id="globalConfirmMessage" style="color:var(--muted,#6b7280);margin-bottom:10px;font-size:0.95rem;white-space:pre-wrap;"></div>
-      <input id="globalConfirmInput" aria-labelledby="globalConfirmTitle" type="text" style="display:none;width:100%;padding:10px;border:1px solid var(--border,#e5e7eb);border-radius:8px;margin-top:6px;box-sizing:border-box;" />
-      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
-        <button type="button" id="globalConfirmCancel" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border,#e5e7eb);background:var(--secondary,#f3f4f6);cursor:pointer;"></button>
-        <button type="button" id="globalConfirmOk" style="padding:8px 12px;border-radius:8px;border:none;background:var(--primary,#0f766e);color:white;cursor:pointer;"></button>
+  <div id="globalConfirmModal" class="vd-dialog" role="dialog" aria-modal="true" aria-labelledby="globalConfirmTitle" aria-describedby="globalConfirmMessage" style="display:none;">
+    <div id="globalConfirmOverlay" class="vd-dialog-overlay"></div>
+    <div id="globalConfirmContent" class="vd-dialog-card">
+      <button type="button" id="globalConfirmClose" class="vd-dialog-close" aria-label="Close">×</button>
+      <h3 id="globalConfirmTitle" class="vd-dialog-title"></h3>
+      <div id="globalConfirmMessage" class="vd-dialog-message"></div>
+      <input id="globalConfirmInput" class="vd-dialog-input" aria-labelledby="globalConfirmTitle" type="text" style="display:none;">
+      <div class="vd-dialog-actions">
+        <button type="button" id="globalConfirmCancel" class="vd-btn vd-btn--ghost"></button>
+        <button type="button" id="globalConfirmOk" class="vd-btn vd-btn--primary"></button>
       </div>
     </div>
   </div>`;
@@ -45,6 +45,12 @@ function showDialog(options) {
       ok.textContent = options.okText || i18n.t('confirm');
       cancel.textContent = options.cancelText || i18n.t('cancel');
       close.setAttribute('aria-label', i18n.t('close'));
+      cancel.style.display = options.hideCancel ? 'none' : '';
+      const destructive = options.danger ?? /delete|remove|dzēst|izdzēst|noņemt/i.test(String(options.okText || ''));
+      ok.classList.toggle('vd-btn--danger', Boolean(destructive));
+      const tone = options.tone || (/error|kļūda|failed|neizdevās/i.test(String(options.title || '')) ? 'error'
+        : /success|izdevās|veiksmīgi/i.test(String(options.title || '')) ? 'success' : '');
+      modal.dataset.tone = tone;
       let finished = false;
       const finish = value => {
         if (finished) return;
@@ -87,7 +93,7 @@ export function showConfirmModal(options = {}, legacyTitle = 'Confirm') {
   return showDialog({ title: 'Confirm', message: '', ...options });
 }
 export function showInfoModal(message = '', title = 'Info') {
-  return showDialog({ title, message, okText: 'OK', cancelText: i18n.t('close') });
+  return showDialog({ title, message, okText: 'OK', hideCancel: true });
 }
 export function showPromptModal(message = '', options = {}) {
   return showDialog({ title: 'Input', ...options, message, showInput: true, prompt: true });

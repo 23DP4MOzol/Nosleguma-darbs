@@ -2,6 +2,7 @@ import { supabase, getOrCreateConversation, uploadImage } from '../supabase.js';
 import { i18n } from '../i18n.js';
 import { showConfirmModal, showInfoModal } from '../ui/modal.js';
 import { safeMediaUrl } from '../html.js';
+import { SUPPORT_TOPICS, getSupportTopic, supportTopicLabel, supportTopicText } from '../support-topics.js';
 
 const t = (key) => i18n.t(key);
 const SUPPORT_THREAD_KEY = 'support-thread';
@@ -371,14 +372,15 @@ function renderConversations(convs, supportSummary) {
     item.className = `chat-list-item${isSupport ? ' support-item' : ''}${isPinned ? ' pinned-item' : ''}`;
     item.dataset.threadKey = isSupport ? SUPPORT_THREAD_KEY : entry.id;
     item.innerHTML = `
-      <div class="chat-avatar avatar-circle-small">${escapeHtml((title || 'S').charAt(0).toUpperCase())}</div>
+      <div class="chat-avatar avatar-circle-small${isSupport ? ' chat-avatar--support' : ''}">${isSupport ? '🛟' : escapeHtml((title || 'S').charAt(0).toUpperCase())}</div>
       <div class="chat-preview">
         <div class="chat-name">${escapeHtml(title)}</div>
         ${subject ? `<div class="chat-subject">${escapeHtml(subject)}</div>` : ''}
-        <div class="chat-last-message">${escapeHtml(isSupport ? entry.lastText : subtitle)} <span class="chat-time">${escapeHtml(lastMsgTime)}</span></div>
-        ${isSupport ? `<div class="chat-time">${escapeHtml(entry.status || '')}</div>` : ''}
+        <div class="chat-last-message">${escapeHtml(isSupport ? entry.lastText : subtitle)}</div>
+        ${lastMsgTime && !isSupport ? `<div class="chat-time">${escapeHtml(lastMsgTime)}</div>` : ''}
+        ${isSupport ? `<span class="chat-status-pill">${escapeHtml(entry.status || '')}</span>` : ''}
       </div>
-      <button class="chat-pin-btn ${isPinned ? 'active' : ''}" type="button" title="Pin conversation">${isPinned ? '★' : '☆'}</button>
+      ${isSupport ? '' : `<button class="chat-pin-btn ${isPinned ? 'active' : ''}" type="button" title="Pin conversation">${isPinned ? '★' : '☆'}</button>`}
       ${isSupport ? '' : `<button class="chat-delete-btn" title="${escapeHtml(t('chat_remove_conversation'))}" aria-label="${escapeHtml(t('chat_remove_conversation'))}">&times;</button>`}
     `;
 
@@ -483,6 +485,7 @@ async function closeThreadSubscription() {
 }
 
 async function openConversation(conv) {
+  setComposerVisible(true);
   await closeThreadSubscription();
   activeThread = { kind: 'conversation', id: conv.id, conversation: conv };
   updateHeaderActions();
@@ -525,6 +528,182 @@ async function openConversation(conv) {
     console.error('Failed to load messages', error);
     chatMessages.innerHTML = `<div style="padding:1rem;color:crimson">${escapeHtml(t('chat_failed_load_messages'))}</div>`;
   }
+}
+
+function setComposerVisible(visible) {
+  const composer = document.querySelector('.chat-input-area');
+  if (composer) composer.style.display = visible ? '' : 'none';
+  if (!visible) setSelectedAttachment(null);
+}
+
+const isLvLang = () => String(i18n.lang || document.documentElement.lang || 'lv').startsWith('lv');
+const L = (lv, en) => (isLvLang() ? lv : en);
+
+function renderSupportField(field) {
+  const label = isLvLang() ? field.lv : field.en;
+  const placeholder = isLvLang() ? (field.phLv || '') : (field.phEn || '');
+  if (field.type === 'checkbox') {
+    return `<label class="support-check"><input type="checkbox" name="f_${field.id}"><span>${escapeHtml(label)}</span></label>`;
+  }
+  return `
+    <label class="support-field">
+      <span>${escapeHtml(label)}${field.required ? ' <b aria-hidden="true">*</b>' : ''}</span>
+      <input type="${field.type === 'number' ? 'number' : 'text'}" name="f_${field.id}" ${field.type === 'number' ? 'min="0" step="0.01" inputmode="decimal"' : 'maxlength="200"'} placeholder="${escapeHtml(placeholder)}" ${field.required ? 'required' : ''}>
+    </label>`;
+}
+
+// Before messaging support the user picks a topic and fills in the details,
+// so the case reaches the admin panel already sorted and prioritised.
+function renderSupportIntake({ previousClosed = false } = {}) {
+  setComposerVisible(false);
+  const lang = isLvLang() ? 'lv' : 'en';
+
+  chatMessages.innerHTML = `
+    <div class="support-intake">
+      <div class="support-intake-head">
+        <div class="support-intake-icon" aria-hidden="true">🛟</div>
+        <div>
+          <h3>${escapeHtml(L('Kā varam palīdzēt?', 'How can we help?'))}</h3>
+          <p>${escapeHtml(L('Izvēlieties tēmu — tā jūsu jautājums ātrāk nonāks pie pareizā cilvēka.', 'Pick a topic so your question reaches the right person faster.'))}</p>
+        </div>
+      </div>
+      ${previousClosed ? `<div class="support-intake-note">${escapeHtml(L('Jūsu iepriekšējais pieteikums ir slēgts. Ja vajag vēl palīdzību, izveidojiet jaunu.', 'Your previous case is closed. Start a new one if you need more help.'))}</div>` : ''}
+      <div class="support-topics" role="radiogroup" aria-label="${escapeHtml(L('Problēmas tēma', 'Problem topic'))}">
+        ${SUPPORT_TOPICS.map((topic) => `
+          <button type="button" class="support-topic${topic.priority === 'high' ? ' support-topic--urgent' : ''}" role="radio" aria-checked="false" data-topic="${topic.id}">
+            <span class="support-topic-icon" aria-hidden="true">${topic.icon}</span>
+            <span class="support-topic-text">
+              <strong>${escapeHtml(lang === 'lv' ? topic.lv : topic.en)}</strong>
+              <small>${escapeHtml(supportTopicText(topic, 'hint', lang))}</small>
+            </span>
+          </button>`).join('')}
+      </div>
+      <form class="support-details" id="supportDetailsForm" hidden novalidate>
+        <div class="support-details-head">
+          <span class="support-chip" id="supportChosenTopic"></span>
+          <button type="button" class="support-link-btn" id="supportChangeTopic">${escapeHtml(L('Mainīt tēmu', 'Change topic'))}</button>
+        </div>
+        <div class="support-fields" id="supportTopicFields"></div>
+        <label class="support-field">
+          <span>${escapeHtml(L('Temats', 'Subject'))} <b aria-hidden="true">*</b></span>
+          <input type="text" name="subject" maxlength="120" required placeholder="${escapeHtml(L('Īsi: kas notika?', 'In short: what happened?'))}">
+        </label>
+        <label class="support-field">
+          <span>${escapeHtml(L('Apraksts', 'Details'))} <b aria-hidden="true">*</b></span>
+          <textarea name="description" rows="5" maxlength="2000" required placeholder="${escapeHtml(L('Aprakstiet situāciju: kas, kad un kas jau ir mēģināts.', 'Describe what happened, when, and what you already tried.'))}"></textarea>
+          <small class="support-counter" id="supportCounter">0 / 2000</small>
+        </label>
+        <p class="support-error" id="supportError" role="alert"></p>
+        <div class="support-actions">
+          <button type="submit" class="pm-btn pm-btn--primary" id="supportSubmitBtn">${escapeHtml(L('Sūtīt pieteikumu', 'Send to support'))}</button>
+        </div>
+      </form>
+    </div>`;
+
+  const form = chatMessages.querySelector('#supportDetailsForm');
+  const topicsEl = chatMessages.querySelector('.support-topics');
+  const fieldsEl = chatMessages.querySelector('#supportTopicFields');
+  const chosenEl = chatMessages.querySelector('#supportChosenTopic');
+  const errorEl = chatMessages.querySelector('#supportError');
+  const counter = chatMessages.querySelector('#supportCounter');
+  let chosen = null;
+
+  const choose = (topicId) => {
+    chosen = getSupportTopic(topicId);
+    if (!chosen) return;
+    topicsEl.querySelectorAll('.support-topic').forEach((btn) => {
+      const on = btn.dataset.topic === topicId;
+      btn.classList.toggle('selected', on);
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    chosenEl.textContent = supportTopicLabel(topicId, lang);
+    fieldsEl.innerHTML = chosen.fields.map(renderSupportField).join('');
+    topicsEl.hidden = true;
+    form.hidden = false;
+    errorEl.textContent = '';
+    (form.querySelector('.support-fields input') || form.querySelector('input[name="subject"]'))?.focus();
+  };
+
+  topicsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.support-topic');
+    if (btn) choose(btn.dataset.topic);
+  });
+  chatMessages.querySelector('#supportChangeTopic').addEventListener('click', () => {
+    form.hidden = true;
+    topicsEl.hidden = false;
+  });
+  form.description.addEventListener('input', () => {
+    counter.textContent = `${form.description.value.length} / 2000`;
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!chosen) return;
+    const subject = form.subject.value.trim();
+    const description = form.description.value.trim();
+    const missing = chosen.fields.find((f) => f.required && !String(form[`f_${f.id}`]?.value || '').trim());
+    if (missing) {
+      errorEl.textContent = `${L('Aizpildiet laukumu', 'Please fill in')}: ${String(isLvLang() ? missing.lv : missing.en).replace(/[?:]\s*$/, '')}`;
+      form[`f_${missing.id}`]?.focus();
+      return;
+    }
+    if (subject.length < 3) {
+      errorEl.textContent = L('Ierakstiet īsu tematu.', 'Please add a short subject.');
+      form.subject.focus();
+      return;
+    }
+    if (description.length < 15) {
+      errorEl.textContent = L('Aprakstiet problēmu nedaudz sīkāk (vismaz 15 rakstzīmes).', 'Please describe the problem in a bit more detail (at least 15 characters).');
+      form.description.focus();
+      return;
+    }
+
+    const detailLines = chosen.fields.map((field) => {
+      const input = form[`f_${field.id}`];
+      if (!input) return null;
+      const value = field.type === 'checkbox' ? (input.checked ? L('Jā', 'Yes') : '') : input.value.trim();
+      return value ? `${String(isLvLang() ? field.lv : field.en).replace(/[?:]\s*$/, '')}: ${value}` : null;
+    }).filter(Boolean);
+    const urgent = chosen.priority === 'high' || Boolean(form.f_paid?.checked);
+    const summaryText = [
+      `${supportTopicLabel(chosen.id, lang)} — ${subject}`,
+      ...detailLines,
+      '',
+      description
+    ].join('\n');
+
+    const submitBtn = form.querySelector('#supportSubmitBtn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = L('Sūta…', 'Sending…');
+    errorEl.textContent = '';
+    try {
+      supportThreadSummary = { ticket: null, session: null, assignedAdmin: null };
+      const summary = await ensureSupportTicketAndSession(summaryText, {
+        issueType: chosen.id,
+        title: subject,
+        priority: urgent ? 'high' : 'normal'
+      });
+      await supabase.from('chat_messages').insert({
+        session_id: summary.session.id,
+        sender_id: currentUser.id,
+        content: summaryText,
+        message_type: 'text',
+        is_read: false,
+        created_at: new Date().toISOString()
+      });
+      await supabase.from('chat_sessions')
+        .update({ updated_at: new Date().toISOString() })
+        .eq('id', summary.session.id);
+      await loadConversations();
+      setActiveSidebarItem(SUPPORT_THREAD_KEY);
+      await openSupportThread();
+    } catch (error) {
+      console.error('Failed to create support case', error);
+      errorEl.textContent = `${L('Neizdevās nosūtīt', 'Could not send')}: ${error.message || error}`;
+      submitBtn.disabled = false;
+      submitBtn.textContent = L('Sūtīt pieteikumu', 'Send to support');
+    }
+  });
 }
 
 function renderSupportWelcome(summary) {
@@ -583,10 +762,13 @@ async function openSupportThread() {
     return;
   }
 
-  if (!supportThreadSummary.session?.id) {
-    renderSupportWelcome(supportThreadSummary);
+  const ticketStatus = String(supportThreadSummary.ticket?.status || '').toLowerCase();
+  const caseClosed = ['resolved', 'done', 'closed'].includes(ticketStatus);
+  if (!supportThreadSummary.ticket || !supportThreadSummary.session?.id || caseClosed) {
+    renderSupportIntake({ previousClosed: caseClosed });
     return;
   }
+  setComposerVisible(true);
 
   chatMessages.innerHTML = `<div style="padding:1rem;color:var(--muted)">${escapeHtml(t('loading'))}</div>`;
 
@@ -642,7 +824,7 @@ function appendMessage(message) {
     <div class="messages-stack">
       <div class="message-card">
         <div class="message-bubble-modern ${isSender ? 'sender' : ''}">
-          ${message.content ? `<div>${escapeHtml(message.content)}</div>` : ''}
+          ${message.content ? `<div class="message-text">${escapeHtml(message.content)}</div>` : ''}
           ${renderAttachmentContent(message)}
         </div>
         <div class="message-actions">
@@ -710,7 +892,7 @@ async function insertRowWithOptionalAttachment(table, payload, attachment) {
   return data;
 }
 
-async function ensureSupportTicketAndSession(seedMessage = '') {
+async function ensureSupportTicketAndSession(seedMessage = '', meta = {}) {
   let summary = supportThreadSummary;
 
   if (!summary?.ticket) {
@@ -719,10 +901,10 @@ async function ensureSupportTicketAndSession(seedMessage = '') {
 
     const initialPayload = {
       user_id: currentUser.id,
-      issue_type: 'general_support',
-      title: 'Chat support request',
+      issue_type: meta.issueType || 'general_support',
+      title: meta.title || 'Chat support request',
       description: primaryDescription,
-      priority: 'normal',
+      priority: meta.priority || 'normal',
       status: 'not_taken',
       created_at: timestamp,
       updated_at: timestamp
@@ -739,7 +921,7 @@ async function ensureSupportTicketAndSession(seedMessage = '') {
         .from('support_tickets')
         .insert({
           user_id: currentUser.id,
-          issue_type: 'general_support',
+          issue_type: meta.issueType || 'general_support',
           description: primaryDescription,
           status: 'open',
           created_at: timestamp
@@ -848,7 +1030,6 @@ async function sendSupportMessage() {
   await supabase
     .from('chat_sessions')
     .update({
-      last_message_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     })
     .eq('id', summary.session.id);

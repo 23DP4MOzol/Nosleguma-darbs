@@ -2051,7 +2051,14 @@ Object.assign(i18n.strings.en, {
   support_status_resolved: 'Resolved',
   support_status_closed: 'Closed',
   show_more: 'Show more',
-  showing_x_of_y: 'Showing {x} of {y}'
+  showing_x_of_y: 'Showing {x} of {y}',
+  support_contact: 'Contact support',
+  support_status_not_taken: 'Not taken yet',
+  support_status_open: 'Open',
+  support_status_in_progress: 'In progress',
+  support_status_taken: 'In progress',
+  support_status_resolved: 'Resolved',
+  support_status_closed: 'Closed'
 });
 Object.assign(i18n.strings.lv, {
   pm_no_reviews: 'Vēl nav atsauksmju',
@@ -2078,5 +2085,12 @@ Object.assign(i18n.strings.lv, {
   support_status_resolved: 'Atrisināts',
   support_status_closed: 'Slēgts',
   show_more: 'Rādīt vairāk',
-  showing_x_of_y: 'Parādīti {x} no {y}'
+  showing_x_of_y: 'Parādīti {x} no {y}',
+  support_contact: 'Sazināties ar atbalstu',
+  support_status_not_taken: 'Vēl nav pieņemts',
+  support_status_open: 'Atvērts',
+  support_status_in_progress: 'Tiek risināts',
+  support_status_taken: 'Tiek risināts',
+  support_status_resolved: 'Atrisināts',
+  support_status_closed: 'Slēgts'
 });

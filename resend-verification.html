@@ -14,7 +14,7 @@ html.vl-loading::after{animation:vl-spin .8s linear infinite,vl-in .2s ease .35s
 html.vl-loading,html.vl-loading body{overflow:hidden}
 @keyframes vl-spin{to{transform:rotate(360deg)}}
 @keyframes vl-in{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){html.vl-loading::after{animation:none}}
+@media (prefers-reduced-motion:reduce){html.vl-loading::after{animation-duration:1.2s}}
 </style>
 <script>
 (function(){var d=document.documentElement,t,done=false,ev=['click','dblclick','mousedown','pointerdown','touchstart','submit','keydown'];

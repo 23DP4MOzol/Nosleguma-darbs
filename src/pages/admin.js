@@ -10,6 +10,7 @@ import { getPlatformSettings, applyPlatformSettingsToWindow, renderPlatformWarni
 import { fetchAuditLogs, purgeAuditLogsOlderThan, logAuditEvent } from '../audit.js';
 import { parseProductAttrs } from '../category-fields.js';
 import { safeMediaUrl } from '../html.js';
+import { SUPPORT_TOPICS, supportTopicLabel } from '../support-topics.js';
 
 // ============================
 // State Management
@@ -1281,8 +1282,9 @@ async function loadConversations() {
     const search = (document.getElementById('chat-search')?.value || '').trim().toLowerCase();
     const type = document.getElementById('chat-type')?.value || 'all';
     const status = document.getElementById('chat-status')?.value || 'all';
+    const topic = document.getElementById('chat-topic')?.value || 'all';
 
-    await loadSupportCases({ search, status, type });
+    await loadSupportCases({ search, status, type, topic });
 
     const chatContainer = document.getElementById('chats-content');
     if (type === 'support' || type === 'admin-room') {
@@ -1337,7 +1339,7 @@ async function loadConversations() {
   }
 }
 
-async function loadSupportCases({ search = '', status = 'all', type = 'all' } = {}) {
+async function loadSupportCases({ search = '', status = 'all', type = 'all', topic = 'all' } = {}) {
   const container = document.getElementById('support-cases-content');
   if (!container) return;
 
@@ -1356,6 +1358,7 @@ async function loadSupportCases({ search = '', status = 'all', type = 'all' } = 
     if (status !== 'all' && ['not_taken', 'in_progress', 'done', 'open', 'resolved'].includes(status)) {
       query = query.eq('status', status);
     }
+    if (topic !== 'all') query = query.eq('issue_type', topic);
 
     const { data, error } = await query;
     if (error) throw error;
@@ -1381,6 +1384,11 @@ async function loadSupportCases({ search = '', status = 'all', type = 'all' } = 
         return haystack.includes(search);
       });
     }
+
+    // Open urgent cases first, then newest.
+    const isOpen = (ticket) => !['done', 'resolved', 'closed'].includes(String(ticket.status || '').toLowerCase());
+    const rank = (ticket) => (isOpen(ticket) ? 0 : 2) + (['high', 'urgent'].includes(ticket.priority) ? 0 : 1);
+    tickets.sort((a, b) => rank(a) - rank(b) || new Date(b.created_at) - new Date(a.created_at));
 
     displaySupportCases(tickets);
   } catch (error) {
@@ -1426,23 +1434,33 @@ function displaySupportCases(tickets) {
 
   container.innerHTML = `
     <div class="admin-conversations-list">
-      ${tickets.map((ticket) => `
-        <div class="conversation-item">
-          <div class="conversation-users">
-            <span>${escapeHtml(ticket.user?.username || ticket.user?.email || 'Unknown user')}</span>
-            ${ticket.assignedAdmin ? `<span>• ${escapeHtml(ticket.assignedAdmin.username || ticket.assignedAdmin.email || 'Admin')}</span>` : '<span>• Unassigned</span>'}
-          </div>
-          <div class="conversation-product">🛟 ${escapeHtml(ticket.title || ticket.issue_type || 'Support case')}</div>
-          <div class="conversation-preview">${escapeHtml(ticket.description || 'No description')}</div>
-          <div class="conversation-time">${formatDate(ticket.created_at)}</div>
-          <span class="badge badge-${escapeHtml(ticket.status || 'open')}">${escapeHtml(ticket.status || 'open')}</span>
-          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;">
-            <button class="btn btn-sm" data-action="view-support-case" data-id="${ticket.id}">Open</button>
-            ${!ticket.assigned_admin_id || ticket.assigned_admin_id === currentUser?.id ? `<button class="btn btn-sm btn-primary" data-action="claim-support-case" data-id="${ticket.id}">${ticket.assigned_admin_id === currentUser?.id ? 'Keep Case' : 'Take Case'}</button>` : ''}
-            ${ticket.status !== 'done' ? `<button class="btn btn-sm btn-success" data-action="mark-support-case-done" data-id="${ticket.id}">Mark Done</button>` : ''}
-          </div>
-        </div>
-      `).join('')}
+      ${tickets.map((ticket) => {
+        const lv = i18n.lang !== 'en';
+        const status = String(ticket.status || 'open').toLowerCase();
+        const statusLabel = ({ not_taken: lv ? 'Nav pieņemts' : 'Not taken', open: lv ? 'Atvērts' : 'Open', in_progress: lv ? 'Tiek risināts' : 'In progress', taken: lv ? 'Tiek risināts' : 'In progress', done: lv ? 'Pabeigts' : 'Done', resolved: lv ? 'Atrisināts' : 'Resolved', closed: lv ? 'Slēgts' : 'Closed' })[status] || status.replace(/_/g, ' ');
+        const urgent = ['high', 'urgent'].includes(ticket.priority);
+        return `
+        <article class="support-case-card${urgent ? ' is-urgent' : ''}" data-no-translate>
+          <header class="support-case-top">
+            <div class="support-case-tags">
+              <span class="support-topic-badge">${escapeHtml(supportTopicLabel(ticket.issue_type, i18n.lang))}</span>
+              ${urgent ? `<span class="support-priority-badge">${lv ? 'Steidzami' : 'Urgent'}</span>` : ''}
+              <span class="support-status-badge support-status--${escapeHtml(status)}">${escapeHtml(statusLabel)}</span>
+            </div>
+            <time class="support-case-time">${formatDate(ticket.created_at)}</time>
+          </header>
+          <h4 class="support-case-title">${escapeHtml(ticket.title || (lv ? 'Atbalsta pieteikums' : 'Support case'))}</h4>
+          <p class="support-case-desc">${escapeHtml(ticket.description || '')}</p>
+          <footer class="support-case-foot">
+            <span class="support-case-people">👤 ${escapeHtml(ticket.user?.username || ticket.user?.email || (lv ? 'Nezināms' : 'Unknown user'))} · ${ticket.assignedAdmin ? `🛡️ ${escapeHtml(ticket.assignedAdmin.username || ticket.assignedAdmin.email || 'Admin')}` : (lv ? 'Nav piešķirts' : 'Unassigned')}</span>
+            <span class="support-case-actions">
+              <button class="vd-btn vd-btn--ghost vd-btn--sm" data-action="view-support-case" data-id="${ticket.id}">${lv ? 'Atvērt' : 'Open'}</button>
+              ${!ticket.assigned_admin_id || ticket.assigned_admin_id === currentUser?.id ? `<button class="vd-btn vd-btn--primary vd-btn--sm" data-action="claim-support-case" data-id="${ticket.id}">${ticket.assigned_admin_id === currentUser?.id ? (lv ? 'Paturēt' : 'Keep case') : (lv ? 'Pieņemt' : 'Take case')}</button>` : ''}
+              ${status !== 'done' ? `<button class="vd-btn vd-btn--success vd-btn--sm" data-action="mark-support-case-done" data-id="${ticket.id}">${lv ? 'Pabeigt' : 'Mark done'}</button>` : ''}
+            </span>
+          </footer>
+        </article>`;
+      }).join('')}
     </div>
   `;
 }
@@ -1549,7 +1567,9 @@ window.viewSupportCase = async function(ticketId) {
         <div><strong>User</strong><div>${escapeHtml(user?.username || user?.email || 'Unknown')}</div></div>
         <div><strong>Status</strong><div>${escapeHtml(ticket.status || 'open')}</div></div>
         <div><strong>Assigned</strong><div>${escapeHtml(assignedAdmin?.username || assignedAdmin?.email || 'Not taken')}</div></div>
-        <div><strong>Issue</strong><div>${escapeHtml(ticket.issue_type || 'general_support')}</div></div>
+        <div><strong>Topic</strong><div>${escapeHtml(supportTopicLabel(ticket.issue_type, i18n.lang))}</div></div>
+        <div><strong>Priority</strong><div>${['high', 'urgent'].includes(ticket.priority) ? '🔴 ' : ''}${escapeHtml(ticket.priority || 'normal')}</div></div>
+        <div><strong>Subject</strong><div>${escapeHtml(ticket.title || '-')}</div></div>
       </div>
       <div class="admin-card" style="padding:1rem;margin-bottom:1rem;">
         <h3 style="margin-top:0;">Description</h3>
@@ -1781,12 +1801,13 @@ function displayTickets(tickets) {
     <div class="admin-table-wrapper">
     <table class="admin-table">
       <thead>
-        <tr><th>User</th><th>Title</th><th>Priority</th><th>Status</th><th>Date</th><th>Action</th></tr>
+        <tr><th>User</th><th>Topic</th><th>Title</th><th>Priority</th><th>Status</th><th>Date</th><th>Action</th></tr>
       </thead>
       <tbody>
         ${tickets.map(t => `
           <tr>
             <td>${t.user?.username || 'Unknown'}</td>
+            <td>${escapeHtml(supportTopicLabel(t.issue_type, i18n.lang))}</td>
             <td>${escapeHtml(t.title || '-')}</td>
             <td><span class="badge badge-${escapeHtml(t.priority)}">${escapeHtml(t.priority)}</span></td>
             <td><span class="badge badge-${escapeHtml(t.status)}">${escapeHtml(t.status)}</span></td>
@@ -2096,6 +2117,11 @@ async function initialize() {
   document.getElementById('chat-search')?.addEventListener('input', debounce(loadConversations, 250));
   document.getElementById('chat-type')?.addEventListener('change', loadConversations);
   document.getElementById('chat-status')?.addEventListener('change', loadConversations);
+  const topicSelect = document.getElementById('chat-topic');
+  if (topicSelect && topicSelect.options.length <= 1) {
+    SUPPORT_TOPICS.forEach((topic) => topicSelect.add(new Option(supportTopicLabel(topic.id, i18n.lang), topic.id)));
+  }
+  topicSelect?.addEventListener('change', loadConversations);
   
   // Event delegation for action buttons
   document.addEventListener('click', async (e) => {
