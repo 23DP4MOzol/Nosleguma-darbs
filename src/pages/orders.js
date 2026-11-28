@@ -10,6 +10,7 @@ import { getPlatformSettings } from '../platform-settings.js';
 import { logAuditEvent } from '../audit.js';
 import { isListingExpired } from '../listing-utils.js';
 import { escapeHtml, safeMediaUrl } from '../html.js';
+import { getCategoryDisplayName } from '../category-fields.js';
 
 // ============================
 // State
@@ -469,7 +470,7 @@ function renderProductSummary(product) {
     '<img src="' + img + '" alt="' + esc(product.name) + '" class="checkout-product-image">' +
     '<div class="checkout-product-info">' +
       '<h4>' + esc(product.name) + '</h4>' +
-      '<p style="color:var(--muted);margin:0.25rem 0;">' + esc(product.category || '') + '</p>' +
+      '<p style="color:var(--muted);margin:0.25rem 0;">' + esc(product.category ? getCategoryDisplayName(product.category, i18n.lang) : '') + '</p>' +
       '<p style="margin:0.25rem 0;">' + t('co_sold_by') + ': <strong>' + esc(sellerName) + '</strong></p>' +
       '<p class="checkout-product-price">\u20AC' + price.toFixed(2) + '</p>' +
     '</div>';
@@ -1128,7 +1129,7 @@ function displayOrderDetails(order) {
     '<img src="' + productImage + '" alt="' + esc(order.product ? order.product.name : '') + '" class="order-detail-image">' +
     '<div><h4>' + esc(order.product ? order.product.name : '') + '</h4>' +
     '<p>' + esc(order.product ? (order.product.description || '') : '') + '</p>' +
-    '<p><strong>' + t('orders_category') + ':</strong> ' + esc(order.product ? (order.product.category || 'N/A') : 'N/A') + '</p>' +
+    '<p><strong>' + t('orders_category') + ':</strong> ' + esc(order.product && order.product.category ? getCategoryDisplayName(order.product.category, i18n.lang) : '—') + '</p>' +
     '<p><strong>' + t('orders_unit_price') + ':</strong> \u20AC' + unitPrice.toFixed(2) + '</p>' +
     '<p><strong>' + t('orders_quantity') + ':</strong> ' + qty + '</p>' +
     '</div></div></div>';

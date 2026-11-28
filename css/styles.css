@@ -529,18 +529,6 @@ html[data-theme="dark"] .search-input:focus {
   transition: var(--transition);
 }
 
-.navbar-logo svg {
-  display: none;
-}
-
-.navbar-logo::before {
-  content: '';
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  background: url('../assets/vendly-logo.svg') center / contain no-repeat;
-}
-
 .navbar-logo:hover {
   transform: translateY(-1px);
 }
@@ -7344,3 +7332,32 @@ html .main-container .btn-hero-primary {
 html .main-container .btn-hero-primary:hover { background: var(--btn-solid-hover) !important; }
 #emptyState { display: none; flex-direction: column; align-items: center; }
 #emptyState[style*="block"] { display: flex !important; }
+
+/* Popup performance (2026-11-28): a full-screen backdrop blur made every hover inside a
+   popup re-render the blurred page (~90 ms per frame on wide screens). Use a solid dim
+   backdrop instead and keep the dialog on its own compositor layer. */
+.modal-overlay,
+#modalOverlay,
+#globalConfirmOverlay,
+.confirm-overlay,
+.product-modal .modal-overlay {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(2, 6, 23, 0.72) !important;
+}
+.modal,
+.product-modal {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#productModal .modal-close {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--card-bg);
+}
+.modal-content,
+#productModal .modal-content,
+.admin-modal-content,
+#globalConfirmContent {
+  will-change: transform;
+}

@@ -1,6 +1,10 @@
 import { supabase, getCurrentUser, uploadImage } from '../supabase.js';
 import { NO_IMAGE } from '../placeholder.js';
 import { i18n } from '../i18n.js';
+import { initAdminTranslation } from '../admin-i18n.js';
+
+// Admin texts are English in the markup; show them in Latvian when LV is selected.
+initAdminTranslation();
 import { showInfoModal, showConfirmModal, showPromptModal } from '../ui/modal.js';
 import { getPlatformSettings, applyPlatformSettingsToWindow, renderPlatformWarningBanner } from '../platform-settings.js';
 import { fetchAuditLogs, purgeAuditLogsOlderThan, logAuditEvent } from '../audit.js';
