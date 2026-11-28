@@ -81,7 +81,7 @@ function addInPageNotification(item) {
   if (!list) return;
   const li = document.createElement('li');
   li.className = 'notification-item';
-  li.innerHTML = `<div class="notification-title">${escapeHtml(item.title)}</div><div class="notification-body">${escapeHtml(item.body)}</div><div class="notification-date">${new Date(item.created_at).toLocaleString()}</div>`;
+  li.innerHTML = `<div class="notification-title">${escapeHtml(item.title)}</div><div class="notification-body">${escapeHtml(item.body)}</div><div class="notification-date">${escapeHtml(new Date(item.created_at).toLocaleString())}</div>`;
   list.prepend(li);
 }
 
@@ -121,14 +121,14 @@ async function initNotifications() {
       notifState.list.forEach(item => {
         const li = document.createElement('li');
         li.className = 'notification-item';
-        li.innerHTML = `<div class="notification-title">${escapeHtml(item.title)}</div><div class="notification-body">${escapeHtml(item.body)}</div><div class="notification-date">${new Date(item.created_at).toLocaleString()}</div>`;
+        li.innerHTML = `<div class="notification-title">${escapeHtml(item.title)}</div><div class="notification-body">${escapeHtml(item.body)}</div><div class="notification-date">${escapeHtml(new Date(item.created_at).toLocaleString())}</div>`;
         list.appendChild(li);
       });
     }
     updateNotifBadge();
 
     // Read user notification preferences from server-side users table (defaults to enabled)
-    let prefs = { orders: true, reviews: true, comments: true };
+    let prefs = { orders: true, reviews: true, comments: true, swaps: true };
     try {
       const { data: userPrefsRow } = await supabase
         .from('my_account')
@@ -143,13 +143,15 @@ async function initNotifications() {
         prefs = {
           orders: parsed?.orders !== false,
           reviews: parsed?.reviews !== false,
-          comments: parsed?.comments !== false
+          comments: parsed?.comments !== false,
+          swaps: parsed?.swaps !== false
         };
       } else {
         prefs = {
           orders: userPrefsRow?.notify_orders !== false,
           reviews: userPrefsRow?.notify_reviews !== false,
-          comments: userPrefsRow?.notify_comments !== false
+          comments: userPrefsRow?.notify_comments !== false,
+          swaps: true
         };
       }
     } catch (e) {

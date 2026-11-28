@@ -9,15 +9,16 @@ import './auth-navigation.js';
 // Get Supabase credentials from environment variables
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const hasSupabaseConfig = Boolean(supabaseUrl && supabaseAnonKey);
 
 // Validate that credentials are provided
-if (!supabaseUrl || !supabaseAnonKey) {
+if (!hasSupabaseConfig) {
   const missing = [];
   if (!supabaseUrl) missing.push('VITE_SUPABASE_URL');
   if (!supabaseAnonKey) missing.push('VITE_SUPABASE_ANON_KEY');
   
-  console.error('❌ Missing Supabase environment variables:', missing.join(', '));
-  console.error('Please set these in your deployment platform or .env file.');
+  console.warn('Supabase is not configured:', missing.join(', '));
+  console.warn('Set these in your deployment platform or .env file to enable backend actions.');
 }
 
 // Debug: Log which credentials are being used
@@ -26,7 +27,12 @@ console.log('Supabase Anon Key configured:', !!supabaseAnonKey);
 
 // Configure Supabase client for static hosting (Cloudflare Pages)
 // This ensures session cookies are properly persisted and read
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+// A local placeholder keeps public pages renderable in development without
+// pretending that backend actions are available.
+export const supabase = createClient(
+  supabaseUrl || 'http://127.0.0.1:54321',
+  supabaseAnonKey || 'development-missing-supabase-key',
+  {
   auth: {
     // Auto-refresh token before expiration (5 minutes before)
     autoRefreshToken: true,
@@ -40,7 +46,10 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     // Storage option - use localStorage
     storage: typeof window !== 'undefined' ? window.localStorage : undefined
   }
-});
+  }
+);
+
+export { hasSupabaseConfig };
 
 
 // ============================
@@ -186,7 +195,7 @@ export async function getBalance(userId) {
     return parseFloat(data?.balance || 0);
   } catch (error) {
     console.error('Error fetching balance:', error);
-    return 0;
+    throw error;
   }
 }
 
@@ -276,7 +285,7 @@ export async function listProduct(productData, userId) {
     // Listing fee ranges from €0.50 to €1.00 based on price
     // Linear scale: €0-€100 = €0.50, €100+ = €1.00
     const duration = Math.min(3, Math.max(1, parseInt(productData.duration, 10) || 1));
-    const listingFee = 0;
+    const listingFee = getListingFeeForDuration(duration);
 
     // Insert product - match database schema
     const { data, error } = await supabase.from('products').insert([{

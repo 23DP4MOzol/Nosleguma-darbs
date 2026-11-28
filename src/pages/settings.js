@@ -4,6 +4,7 @@ import { supabase, getCurrentUser, logoutUser, uploadAvatar } from '../supabase.
 import { i18n } from '../i18n.js';
 import { themeManager } from '../theme.js';
 import { showInfoModal, showConfirmModal } from '../ui/modal.js';
+import { safeMediaUrl } from '../html.js';
 
 // ============================
 // Authentication Check - Redirect guests to login
@@ -117,7 +118,8 @@ async function loadUserProfile() {
         prefs = {
           orders: resolvedUserData?.notify_orders !== undefined ? !!resolvedUserData.notify_orders : undefined,
           reviews: resolvedUserData?.notify_reviews !== undefined ? !!resolvedUserData.notify_reviews : undefined,
-          comments: resolvedUserData?.notify_comments !== undefined ? !!resolvedUserData.notify_comments : undefined
+          comments: resolvedUserData?.notify_comments !== undefined ? !!resolvedUserData.notify_comments : undefined,
+          swaps: undefined
         };
       }
 
@@ -126,6 +128,7 @@ async function loadUserProfile() {
         if (typeof prefs.orders !== 'undefined') document.getElementById('notifOrders').checked = !!prefs.orders;
         if (typeof prefs.reviews !== 'undefined') document.getElementById('notifReviews').checked = !!prefs.reviews;
         if (typeof prefs.comments !== 'undefined') document.getElementById('notifComments').checked = !!prefs.comments;
+        if (typeof prefs.swaps !== 'undefined') document.getElementById('swapAlert').checked = !!prefs.swaps;
       }
     } catch (e) {
       console.warn('Could not load notification prefs from server', e);
@@ -134,7 +137,7 @@ async function loadUserProfile() {
     const avatarImg = document.getElementById('userAvatar');
     const avatarText = document.getElementById('userAvatarText');
     const avatarUrlInput = document.getElementById('avatarUrlInput');
-    const avatarUrl = resolvedUserData?.avatar_url || currentUser.user_metadata?.avatar_url || '';
+    const avatarUrl = safeMediaUrl(resolvedUserData?.avatar_url || currentUser.user_metadata?.avatar_url || '');
 
     if (avatarUrl) {
       if (avatarImg) {
@@ -239,7 +242,8 @@ document.getElementById('saveProfileBtn')?.addEventListener('click', async (even
       const prefs = {
         orders: !!document.getElementById('notifOrders')?.checked,
         reviews: !!document.getElementById('notifReviews')?.checked,
-        comments: !!document.getElementById('notifComments')?.checked
+        comments: !!document.getElementById('notifComments')?.checked,
+        swaps: !!document.getElementById('swapAlert')?.checked
       };
       updates.notification_preferences = prefs; // attempt to save JSON/object
       // also set legacy boolean columns for compatibility
@@ -375,7 +379,7 @@ document.getElementById('previewProfileBtn')?.addEventListener('click', async ()
   const profileHtml = `
     <div class="profile-header">
       <div class="profile-avatar">
-        ${avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">` : username.charAt(0).toUpperCase()}
+        ${avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">` : escapeHtml(username.charAt(0).toUpperCase())}
       </div>
       <h2 class="profile-name">${escapeHtml(username)}</h2>
       ${bio ? `<p class="profile-bio">${escapeHtml(bio)}</p>` : ''}
@@ -397,7 +401,7 @@ document.getElementById('previewProfileBtn')?.addEventListener('click', async ()
       <div class="profile-products">
         ${products.length > 0 ? products.map(product => `
           <div class="profile-product-card">
-            <img src="${product.image_url || NO_IMAGE}" alt="${escapeHtml(product.name)}" class="profile-product-image">
+            <img src="${escapeHtml(safeMediaUrl(product.image_url, NO_IMAGE))}" alt="${escapeHtml(product.name)}" class="profile-product-image">
             <div class="profile-product-info">
               <h4 class="profile-product-name">${escapeHtml(product.name)}</h4>
               <div class="profile-product-price">€${parseFloat(product.price).toFixed(2)}</div>
@@ -455,6 +459,201 @@ document.getElementById('userThemeToggle')?.addEventListener('click', () => {
   themeManager.toggle();
 });
 
+const emailChangeModal = document.getElementById('emailChangeModal');
+const newEmailInput = document.getElementById('newEmailInput');
+const emailChangeCode = document.getElementById('emailChangeCode');
+const emailChangeMessage = document.getElementById('emailChangeModalMessage');
+const emailChangeTitle = document.getElementById('emailChangeModalTitle');
+const emailChangeError = document.getElementById('emailChangeError');
+const newEmailField = document.getElementById('newEmailField');
+const emailCodeField = document.getElementById('emailCodeField');
+const emailChangeButton = document.getElementById('saveEmailBtn');
+const resendEmailCodeButton = document.getElementById('resendEmailCodeBtn');
+let pendingEmailChange = '';
+let emailModalPreviousOverflow = '';
+let emailModalScrollY = 0;
+let resendTimer = null;
+let resendSecondsRemaining = 0;
+
+function showEmailChangeError(message) {
+  if (!emailChangeError) return;
+  emailChangeError.textContent = message;
+  emailChangeError.hidden = false;
+}
+
+function clearEmailChangeError() {
+  if (emailChangeError) {
+    emailChangeError.textContent = '';
+    emailChangeError.hidden = true;
+  }
+}
+
+function isReservedTestEmail(email) {
+  const domain = email.split('@')[1]?.toLowerCase();
+  return domain === 'example.com' || domain === 'example.net' || domain === 'example.org' || domain === 'invalid' || domain === 'localhost';
+}
+
+function stopResendTimer() {
+  if (resendTimer) clearInterval(resendTimer);
+  resendTimer = null;
+  resendSecondsRemaining = 0;
+}
+
+function startResendTimer() {
+  stopResendTimer();
+  resendSecondsRemaining = 60;
+  resendEmailCodeButton.disabled = true;
+  resendEmailCodeButton.textContent = `${i18n.t('resend_code')} (${resendSecondsRemaining}s)`;
+  resendTimer = setInterval(() => {
+    resendSecondsRemaining -= 1;
+    if (resendSecondsRemaining <= 0) {
+      stopResendTimer();
+      resendEmailCodeButton.disabled = false;
+      resendEmailCodeButton.textContent = i18n.t('resend_code');
+      return;
+    }
+    resendEmailCodeButton.textContent = `${i18n.t('resend_code')} (${resendSecondsRemaining}s)`;
+  }, 1000);
+}
+
+function closeEmailChangeModal() {
+  if (emailChangeModal) emailChangeModal.hidden = true;
+  clearEmailChangeError();
+  stopResendTimer();
+  document.documentElement.classList.remove('email-modal-open');
+  document.body.classList.remove('email-modal-open');
+  document.body.style.position = '';
+  document.body.style.top = '';
+  document.body.style.width = '';
+  document.body.style.overflow = emailModalPreviousOverflow;
+  window.scrollTo(0, emailModalScrollY);
+  pendingEmailChange = '';
+  if (newEmailInput) newEmailInput.value = '';
+  if (emailChangeCode) emailChangeCode.value = '';
+  if (newEmailField) newEmailField.hidden = false;
+  if (emailCodeField) emailCodeField.hidden = true;
+  if (resendEmailCodeButton) {
+    resendEmailCodeButton.hidden = true;
+    resendEmailCodeButton.disabled = false;
+    resendEmailCodeButton.textContent = i18n.t('resend_code');
+  }
+  if (emailChangeCode) emailChangeCode.disabled = false;
+  if (emailChangeButton) emailChangeButton.disabled = false;
+  if (emailChangeTitle) emailChangeTitle.textContent = i18n.t('change_email');
+  if (emailChangeMessage) emailChangeMessage.hidden = true;
+  if (emailChangeButton) emailChangeButton.textContent = i18n.t('confirm');
+}
+
+document.getElementById('changeEmailBtn')?.addEventListener('click', () => {
+  if (!emailChangeModal) return;
+  emailModalPreviousOverflow = document.body.style.overflow;
+  emailModalScrollY = window.scrollY;
+  emailChangeModal.hidden = false;
+  emailChangeMessage.hidden = true;
+  clearEmailChangeError();
+  document.documentElement.classList.add('email-modal-open');
+  document.body.classList.add('email-modal-open');
+  document.body.style.position = 'fixed';
+  document.body.style.top = `-${emailModalScrollY}px`;
+  document.body.style.width = '100%';
+  document.body.style.overflow = 'hidden';
+  newEmailInput?.focus();
+});
+
+newEmailInput?.addEventListener('input', clearEmailChangeError);
+
+document.querySelectorAll('[data-email-modal-close]').forEach(element => {
+  element.addEventListener('click', closeEmailChangeModal);
+});
+
+emailChangeCode?.addEventListener('input', () => {
+  emailChangeCode.value = emailChangeCode.value.replace(/\D/g, '').slice(0, 6);
+  clearEmailChangeError();
+  emailChangeButton.disabled = !/^\d{6}$/.test(emailChangeCode.value);
+});
+
+emailChangeButton?.addEventListener('click', async () => {
+  const currentUser = await checkAuth();
+  if (!currentUser) return;
+  emailChangeButton.disabled = true;
+  try {
+    if (!pendingEmailChange) {
+      clearEmailChangeError();
+      const newEmail = newEmailInput?.value.trim().toLowerCase();
+      if (!newEmail || !newEmailInput?.checkValidity()) {
+        showEmailChangeError(i18n.t('invalid_email'));
+        return;
+      }
+      if (newEmail === (document.getElementById('userEmail')?.value || '').toLowerCase()) {
+        showEmailChangeError(i18n.t('email_same_as_current'));
+        return;
+      }
+      if (isReservedTestEmail(newEmail)) {
+        showEmailChangeError(i18n.t('email_real_address_required'));
+        return;
+      }
+      emailChangeButton.textContent = i18n.t('sending');
+      const { error } = await supabase.auth.updateUser({ email: newEmail });
+      if (error) throw error;
+      pendingEmailChange = newEmail;
+      newEmailField.hidden = true;
+      emailCodeField.hidden = false;
+      emailChangeMessage.hidden = false;
+      emailChangeTitle.textContent = i18n.t('confirm_email');
+      emailChangeMessage.textContent = `${i18n.t('confirm_email_message')} ${pendingEmailChange}`;
+      emailChangeButton.disabled = true;
+      emailChangeButton.textContent = i18n.t('confirm');
+      resendEmailCodeButton.hidden = false;
+      startResendTimer();
+      emailChangeCode?.focus();
+      return;
+    }
+
+    const token = emailChangeCode?.value.trim();
+    if (!/^\d{6}$/.test(token || '')) {
+      showEmailChangeError(i18n.t('email_code_required'));
+      return;
+    }
+    emailChangeButton.textContent = i18n.t('verifying');
+    const { error } = await supabase.auth.verifyOtp({
+      email: pendingEmailChange,
+      token,
+      type: 'email_change'
+    });
+    if (error) throw error;
+    await supabase.auth.signOut();
+    window.location.href = `login.html?email=${encodeURIComponent(pendingEmailChange)}&reason=email_changed`;
+  } catch (error) {
+    const message = /invalid.*email|email.*invalid/i.test(error?.message || '')
+      ? i18n.t('email_real_address_required')
+      : `${i18n.t('email_change_failed')}: ${error.message}`;
+    showEmailChangeError(message);
+  } finally {
+    emailChangeButton.disabled = false;
+    if (pendingEmailChange) {
+      emailChangeButton.textContent = i18n.t('confirm');
+      emailChangeButton.disabled = !/^\d{6}$/.test(emailChangeCode?.value.trim() || '');
+    }
+    else emailChangeButton.textContent = i18n.t('confirm');
+  }
+});
+
+resendEmailCodeButton?.addEventListener('click', async () => {
+  if (!pendingEmailChange || resendSecondsRemaining > 0) return;
+  resendEmailCodeButton.disabled = true;
+  try {
+    const { error } = await supabase.auth.updateUser({ email: pendingEmailChange });
+    if (error) throw error;
+    startResendTimer();
+  } catch (error) {
+    resendEmailCodeButton.disabled = false;
+    const message = /invalid.*email|email.*invalid/i.test(error?.message || '')
+      ? i18n.t('email_real_address_required')
+      : `${i18n.t('email_change_failed')}: ${error.message}`;
+    showEmailChangeError(message);
+  }
+});
+
 // ============================
 
 // ============================
@@ -465,26 +664,27 @@ function loadNotificationPrefs() {
   document.getElementById('notifOrders').checked = true;
   document.getElementById('notifReviews').checked = true;
   document.getElementById('notifComments').checked = true;
+  document.getElementById('swapAlert').checked = true;
 }
 
 async function saveNotificationPrefs(event) {
   const control = event.currentTarget;
   const previous = !control.checked;
-  document.querySelectorAll('#notifOrders, #notifReviews, #notifComments').forEach(el => el.disabled = true);
+  document.querySelectorAll('#notifOrders, #notifReviews, #notifComments, #swapAlert').forEach(el => el.disabled = true);
   try {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) throw new Error('Authentication required');
-    const prefs = { orders: document.getElementById('notifOrders').checked, reviews: document.getElementById('notifReviews').checked, comments: document.getElementById('notifComments').checked };
+    const prefs = { orders: document.getElementById('notifOrders').checked, reviews: document.getElementById('notifReviews').checked, comments: document.getElementById('notifComments').checked, swaps: !!document.getElementById('swapAlert')?.checked };
     const { error } = await supabase.from('users').update({ notification_preferences: prefs, updated_at: new Date().toISOString() }).eq('id', user.id).select('id').single();
     if (error) throw error;
   } catch (error) {
     control.checked = previous;
     await showInfoModal(i18n.t('notification_save_failed'), i18n.t('admin_error'));
   } finally {
-    document.querySelectorAll('#notifOrders, #notifReviews, #notifComments').forEach(el => el.disabled = false);
+    document.querySelectorAll('#notifOrders, #notifReviews, #notifComments, #swapAlert').forEach(el => el.disabled = false);
   }
 }
-['notifOrders','notifReviews','notifComments'].forEach(id => document.getElementById(id)?.addEventListener('change', saveNotificationPrefs));
+['notifOrders','notifReviews','notifComments','swapAlert'].forEach(id => document.getElementById(id)?.addEventListener('change', saveNotificationPrefs));
 
 document.getElementById('requestNotifPermissionBtn')?.addEventListener('click', async () => {
   if (!('Notification' in window)) {
@@ -505,15 +705,17 @@ document.getElementById('requestNotifPermissionBtn')?.addEventListener('click', 
 
 document.getElementById('testNotifBtn')?.addEventListener('click', () => {
   try {
-    // add an in-page test notification and browser notification if permitted
+    // Use one delivery channel at a time so a test click creates one notification.
     const title = i18n.t ? i18n.t('test_notification') : 'Test notification';
     const body = i18n.t ? i18n.t('test_notification') : 'This is a test notification from Vendly.';
     // Add to in-page list
-    try { window.dispatchEvent(new CustomEvent('vendly_test_notification', { detail: { title, body } })); } catch (e) {}
-    if ('Notification' in window && Notification.permission === 'granted') {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.hidden) {
       new Notification(title, { body });
     } else {
-      showInfoModal(i18n.t ? i18n.t('notifications_blocked') : 'Notifications not granted. Use "Request Browser Permission" first.', i18n.t ? i18n.t('notifications_title') : 'Info');
+      try { window.dispatchEvent(new CustomEvent('vendly_test_notification', { detail: { title, body } })); } catch (e) {}
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+        showInfoModal(i18n.t ? i18n.t('notifications_blocked') : 'Notifications not granted. Use "Request Browser Permission" first.', i18n.t ? i18n.t('notifications_title') : 'Info');
+      }
     }
   } catch (e) {
     console.warn('Test notification failed', e);
