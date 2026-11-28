@@ -418,6 +418,8 @@ async function initCheckout(productId) {
   }
 
   checkoutProduct = product;
+  // Show the product immediately; shipping data loads afterwards.
+  renderProductSummary(product);
 
   // Load shipping data from DB (rates + parcel lockers)
   await loadShippingData('LV');
@@ -433,7 +435,6 @@ async function initCheckout(productId) {
     sellerCityEl.textContent = city;
   }
 
-  renderProductSummary(product);
   renderCarriers();
   renderLockers();
   updateSummary();

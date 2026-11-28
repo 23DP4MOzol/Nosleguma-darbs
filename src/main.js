@@ -36,6 +36,15 @@ import { showConfirmModal, showInfoModal } from './ui/modal.js';
 import { initSiteTranslation } from './admin-i18n.js';
 
 initSiteTranslation();
+
+// Dates follow the site language (Latvian: 28.11.2026.) instead of the browser's default locale.
+for (const method of ['toLocaleDateString', 'toLocaleString', 'toLocaleTimeString']) {
+  const original = Date.prototype[method];
+  Date.prototype[method] = function (locales, options) {
+    const lang = (document.documentElement.lang || 'lv').slice(0, 2);
+    return original.call(this, locales ?? (lang === 'en' ? 'en-GB' : 'lv-LV'), options);
+  };
+}
 import { parseProductAttrs, getCategoryDisplayName, renderAttrList } from './category-fields.js';
 import { formatListingPrice, getListingExpiryInfo, isListingExpired } from './listing-utils.js';
 // AI widget disabled - requires Netlify functions setup
@@ -1045,39 +1054,19 @@ async function initializeIndexPage() {
   if (!document.querySelector('.product-grid-modern') || !document.querySelector('.hero-modern')) return;
 
 
-  // Stats updater
+  // Stats updater: one aggregate call instead of downloading every listing.
   async function updateStats() {
     try {
-      // Products count (use id only for lighter response)
-      const productsResp = await supabase.from('products').select('id', { count: 'exact', head: true });
-      
-      // Users count - count rows in users table (use id only)
-      const usersResp = await supabase.from('users').select('id', { count: 'exact', head: true });
-      
-      // Sellers count - count unique seller_id from products table.
-      let sellersCount = 0;
-      const { data: products } = await supabase.from('products').select('seller_id');
-      if (products) {
-        const uniqueSellers = new Set(products.map(p => p.seller_id));
-        sellersCount = uniqueSellers.size;
-      }
-
-      const productsCount = productsResp.count || 0;
-      const usersCount = usersResp.count || 0;
-
-      // Debug: log full responses for troubleshooting RLS / permission issues
-      console.log('Stats full responses:', {
-        productsResp,
-        usersResp
-      });
-
-      const statsProductsEl = document.getElementById('statsProducts');
-      const statsUsersEl = document.getElementById('statsUsers');
-      const statsSellersEl = document.getElementById('statsSellers');
-
-      if (statsProductsEl) statsProductsEl.textContent = productsCount.toString();
-      if (statsUsersEl) statsUsersEl.textContent = usersCount.toString();
-      if (statsSellersEl) statsSellersEl.textContent = sellersCount.toString();
+      const { data, error } = await supabase.rpc('vendly_public_stats');
+      if (error) throw error;
+      const stats = typeof data === 'string' ? JSON.parse(data) : (data || {});
+      const set = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = Number(value || 0).toLocaleString(i18n.lang === 'en' ? 'en-GB' : 'lv-LV');
+      };
+      set('statsProducts', stats.products);
+      set('statsSellers', stats.sellers);
+      set('statsUsers', stats.users);
     } catch (error) {
       console.error('Error updating stats:', error);
     }
@@ -1296,33 +1285,145 @@ async function initializeIndexPage() {
     }
   }
 
+  // Listings are loaded from the server in pages, with filters and sorting applied
+  // in the query, so the home page stays fast no matter how many listings exist.
+  const PAGE_SIZE = 12;
+  let totalMatching = 0;
+  let loadSeq = 0;
+  let loadingMore = false;
+  let filterTimer = null;
+
+  function cleanTerm(value) {
+    // Characters with a meaning in PostgREST filters are dropped from user input.
+    return String(value || '').replace(/[,()*%\\:"']/g, ' ').trim().slice(0, 80);
+  }
+
+  function buildProductsQuery(offset) {
+    let q = supabase
+      .from('products')
+      .select('*, users!seller_id(username)', { count: 'exact' })
+      .or(`valid_until.is.null,valid_until.gt.${new Date().toISOString()}`);
+
+    if (currentCategory !== 'all') q = q.ilike('category', currentCategory);
+
+    const search = cleanTerm(currentFilters.search);
+    if (search) q = q.or(`name.ilike.*${search}*,description.ilike.*${search}*,category.ilike.*${search}*`);
+
+    const minPrice = parseFloat(currentFilters.minPrice);
+    if (Number.isFinite(minPrice)) q = q.gte('price', minPrice);
+    const maxPrice = parseFloat(currentFilters.maxPrice);
+    if (Number.isFinite(maxPrice)) q = q.lte('price', maxPrice);
+
+    const location = cleanTerm(currentFilters.location);
+    if (location) q = q.ilike('location', `%${location}%`);
+    if (currentFilters.condition) q = q.eq('condition', currentFilters.condition);
+
+    switch (currentFilters.stock) {
+      case 'in_stock': q = q.gt('stock', 0); break;
+      case 'low_stock': q = q.gte('stock', 1).lte('stock', 5); break;
+      case 'high_stock': q = q.gte('stock', 10); break;
+      case 'out_of_stock': q = q.eq('stock', 0); break;
+      default: break;
+    }
+    if (currentFilters.availability === 'available') q = q.not('is_reserved', 'is', true).gt('stock', 0);
+    else if (currentFilters.availability === 'reserved') q = q.eq('is_reserved', true);
+
+    const brand = cleanTerm(currentFilters.brand);
+    if (brand) q = q.ilike('brand', `%${brand}%`);
+    const color = cleanTerm(currentFilters.color);
+    if (color) q = q.ilike('color', `%${color}%`);
+
+    const days = { today: 1, week: 7, month: 30, '3months': 90 }[currentFilters.date];
+    if (days) q = q.gte('created_at', new Date(Date.now() - days * 86400000).toISOString());
+
+    const order = {
+      oldest: ['created_at', true],
+      price_low: ['price', true],
+      price_high: ['price', false],
+      name: ['name', true],
+      name_desc: ['name', false],
+      popular: ['views_count', false],
+      most_liked: ['likes_count', false]
+    }[currentFilters.sortBy] || ['created_at', false];
+    q = q.order(order[0], { ascending: order[1], nullsFirst: false });
+    if (order[0] !== 'created_at') q = q.order('created_at', { ascending: false });
+    return q.order('id', { ascending: true }).range(offset, offset + PAGE_SIZE - 1);
+  }
+
+  function updateLoadMore() {
+    const grid = document.getElementById('productGrid');
+    if (!grid) return;
+    let wrap = document.getElementById('loadMoreWrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'loadMoreWrap';
+      wrap.className = 'load-more-wrap';
+      wrap.innerHTML = '<p class="load-more-count" id="loadMoreCount"></p><button type="button" class="btn-load-more" id="loadMoreBtn"></button>';
+      grid.insertAdjacentElement('afterend', wrap);
+      wrap.querySelector('#loadMoreBtn').addEventListener('click', loadMoreProducts);
+    }
+    const shown = allProducts.length;
+    const hasMore = shown < totalMatching;
+    wrap.style.display = shown > 0 ? '' : 'none';
+    const btn = wrap.querySelector('#loadMoreBtn');
+    btn.style.display = hasMore ? '' : 'none';
+    btn.disabled = loadingMore;
+    btn.textContent = loadingMore ? i18n.t('loading') : i18n.t('show_more');
+    wrap.querySelector('#loadMoreCount').textContent = i18n.t('showing_x_of_y')
+      .replace('{x}', String(shown)).replace('{y}', String(totalMatching));
+  }
+
+  async function loadFirstPage(beforeRender = null) {
+    const seq = ++loadSeq;
+    const { data, error, count } = await buildProductsQuery(0);
+    if (beforeRender) await beforeRender; // e.g. the user's likes, so hearts render correctly
+    if (seq !== loadSeq) return; // a newer filter change already started
+    if (error) throw error;
+    allProducts = Array.isArray(data) ? data : [];
+    totalMatching = count ?? allProducts.length;
+    await renderProducts(allProducts);
+    updateLoadMore();
+  }
+
+  async function loadMoreProducts() {
+    if (loadingMore || allProducts.length >= totalMatching) return;
+    loadingMore = true;
+    updateLoadMore();
+    const seq = loadSeq;
+    try {
+      const { data, error, count } = await buildProductsQuery(allProducts.length);
+      if (seq !== loadSeq) return;
+      if (error) throw error;
+      const known = new Set(allProducts.map(p => String(p.id)));
+      const fresh = (data || []).filter(p => !known.has(String(p.id)));
+      allProducts = allProducts.concat(fresh);
+      if (count != null) totalMatching = count;
+      await renderProducts(fresh, { append: true });
+    } catch (error) {
+      console.error('Error loading more products:', error);
+      showToast(i18n.t('error_loading_products'), 'error');
+    } finally {
+      loadingMore = false;
+      updateLoadMore();
+    }
+  }
+
   async function loadProducts() {
     try {
-      const { data, error } = await supabase
-        .from('products')
-        .select('*, users!seller_id(username)')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        // 401 errors are expected for unauthenticated users - don't show error toast
-        if (error.status === 401 || error.message.includes('401')) {
-          console.log('Products require authentication to view');
-          allProducts = [];
-          applyFiltersAndRender();
-          return;
-        }
-        throw error;
-      }
-      allProducts = Array.isArray(data) ? data : [];
-      await loadUserFavorites();
-      applyFiltersAndRender();
-      updateStats();
+      // Likes, counters and the first page load in parallel.
+      const favorites = loadUserFavorites();
+      await Promise.all([favorites, updateStats(), loadFirstPage(favorites)]);
 
       // Check if URL has ?product= param to auto-open a product modal
       const urlParams = new URLSearchParams(window.location.search);
       const productParam = urlParams.get('product');
       if (productParam) {
-        const targetProduct = allProducts.find(p => String(p.id) === String(productParam));
+        let targetProduct = allProducts.find(p => String(p.id) === String(productParam));
+        if (!targetProduct) {
+          const { data } = await supabase.from('products').select('*, users!seller_id(username)').eq('id', productParam).maybeSingle();
+          targetProduct = data || null;
+          if (targetProduct) allProducts.push(targetProduct);
+        }
         if (targetProduct) {
           recordProductView(targetProduct.id);
           showProductModal(targetProduct);
@@ -1332,172 +1433,31 @@ async function initializeIndexPage() {
       }
     } catch (error) {
       console.error('Error loading products:', error);
-      // Only show toast for non-401 errors
       if (error.status !== 401) {
         showToast(i18n.t ? i18n.t('error_loading_products') || 'Error loading products' : 'Error loading products', 'error');
       }
     }
   }
 
+  // Filters, search and sorting reload the first page from the server (debounced for typing).
   function applyFiltersAndRender() {
-    let filteredProducts = [...allProducts];
-
-    filteredProducts = filteredProducts.filter(p => !isListingExpired(p));
-
-    // Category filter
-    if (currentCategory !== 'all') {
-      filteredProducts = filteredProducts.filter(p => (p.category || '').toLowerCase() === currentCategory.toLowerCase());
-    }
-
-    // Search filter
-    if (currentFilters.search) {
-      const searchTerm = currentFilters.search.toLowerCase();
-      filteredProducts = filteredProducts.filter(p =>
-        (p.name || '').toLowerCase().includes(searchTerm) ||
-        (parseProductAttrs(p.description).description || '').toLowerCase().includes(searchTerm) ||
-        (p.category || '').toLowerCase().includes(searchTerm)
-      );
-    }
-
-    // Price filters
-    if (currentFilters.minPrice) {
-      const minPrice = parseFloat(currentFilters.minPrice);
-      filteredProducts = filteredProducts.filter(p => parseFloat(p.price || 0) >= minPrice);
-    }
-    if (currentFilters.maxPrice) {
-      const maxPrice = parseFloat(currentFilters.maxPrice);
-      filteredProducts = filteredProducts.filter(p => parseFloat(p.price || 0) <= maxPrice);
-    }
-
-    // Location filter
-    if (currentFilters.location) {
-      filteredProducts = filteredProducts.filter(p =>
-        (p.location || '').toLowerCase().includes(currentFilters.location.toLowerCase())
-      );
-    }
-
-    // Condition filter
-    if (currentFilters.condition) {
-      filteredProducts = filteredProducts.filter(p => (p.condition || '') === currentFilters.condition);
-    }
-
-    // Stock filter
-    if (currentFilters.stock) {
-      filteredProducts = filteredProducts.filter(p => {
-        const stock = parseInt(p.stock || 0);
-        switch (currentFilters.stock) {
-          case 'in_stock':
-            return stock > 0;
-          case 'low_stock':
-            return stock >= 1 && stock <= 5;
-          case 'high_stock':
-            return stock >= 10;
-          case 'out_of_stock':
-            return stock === 0;
-          default:
-            return true;
-        }
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(() => {
+      loadFirstPage().catch(error => {
+        console.error('Error filtering products:', error);
+        showToast(i18n.t('error_loading_products'), 'error');
       });
-    }
-
-    // Availability filter
-    if (currentFilters.availability) {
-      filteredProducts = filteredProducts.filter(p => {
-        if (currentFilters.availability === 'available') {
-          return !p.is_reserved && (p.stock || 0) > 0;
-        } else if (currentFilters.availability === 'reserved') {
-          return p.is_reserved;
-        }
-        return true;
-      });
-    }
-
-    // Brand filter
-    if (currentFilters.brand) {
-      const brandTerm = currentFilters.brand.toLowerCase();
-      filteredProducts = filteredProducts.filter(p =>
-        (p.brand || '').toLowerCase().includes(brandTerm)
-      );
-    }
-
-    // Color filter
-    if (currentFilters.color) {
-      const colorTerm = currentFilters.color.toLowerCase();
-      filteredProducts = filteredProducts.filter(p =>
-        (p.color || '').toLowerCase().includes(colorTerm)
-      );
-    }
-
-    // Date filter
-    if (currentFilters.date) {
-      const now = new Date();
-      filteredProducts = filteredProducts.filter(p => {
-        const createdDate = new Date(p.created_at);
-        const diffTime = now - createdDate;
-        const diffDays = diffTime / (1000 * 60 * 60 * 24);
-        
-        switch (currentFilters.date) {
-          case 'today':
-            return diffDays < 1;
-          case 'week':
-            return diffDays < 7;
-          case 'month':
-            return diffDays < 30;
-          case '3months':
-            return diffDays < 90;
-          default:
-            return true;
-        }
-      });
-    }
-
-    // Sorting
-    switch (currentFilters.sortBy) {
-      case 'oldest':
-        filteredProducts.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-        break;
-      case 'price_low':
-        filteredProducts.sort((a, b) => parseFloat(a.price || 0) - parseFloat(b.price || 0));
-        break;
-      case 'price_high':
-        filteredProducts.sort((a, b) => parseFloat(b.price || 0) - parseFloat(a.price || 0));
-        break;
-      case 'name':
-        filteredProducts.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-        break;
-      case 'name_desc':
-        filteredProducts.sort((a, b) => (b.name || '').localeCompare(a.name || ''));
-        break;
-      case 'popular':
-        filteredProducts.sort((a, b) => {
-          const viewsA = parseInt(a.views_count || 0);
-          const viewsB = parseInt(b.views_count || 0);
-          return viewsB - viewsA;
-        });
-        break;
-      case 'most_liked':
-        filteredProducts.sort((a, b) => {
-          const likesA = parseInt(a.likes_count || 0);
-          const likesB = parseInt(b.likes_count || 0);
-          return likesB - likesA;
-        });
-        break;
-      case 'newest':
-      default:
-        filteredProducts.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-        break;
-    }
-
-    renderProducts(filteredProducts);
+    }, 250);
   }
 
-  async function renderProducts(products = null) {
+  let cachedRole = null;
+  async function renderProducts(products = null, { append = false } = {}) {
     const grid = document.getElementById('productGrid');
     if (!grid) return;
 
     const productsToRender = products || allProducts;
 
-    if (!productsToRender || productsToRender.length === 0) {
+    if (!append && (!productsToRender || productsToRender.length === 0)) {
       grid.innerHTML = `<div style="padding:40px;text-align:center;grid-column:1/-1;color:var(--muted);">
         <div style="font-size: 3rem; margin-bottom: 1rem;">📦</div>
         <span data-i18n="no_products">No products found</span>
@@ -1510,9 +1470,9 @@ async function initializeIndexPage() {
     // Get current user info for permission checks
     const { data } = await supabase.auth.getUser();
     const currentUser = data?.user;
-    let userRole = 'user';
+    let userRole = cachedRole || 'user';
     
-    if (currentUser) {
+    if (currentUser && !cachedRole) {
       try {
         const { data: userData } = await supabase
           .from('users')
@@ -1520,12 +1480,13 @@ async function initializeIndexPage() {
           .eq('id', currentUser.id)
           .single();
         userRole = userData?.role || 'user';
+        cachedRole = userRole;
       } catch (err) {
         console.error('Error fetching user role:', err);
       }
     }
 
-    grid.innerHTML = '';
+    if (!append) grid.innerHTML = '';
 
     productsToRender.forEach(product => {
       const imageUrl = safeMediaUrl(product.image_url, NO_IMAGE);
@@ -1574,10 +1535,12 @@ async function initializeIndexPage() {
           if (document.startViewTransition && img) {
              img.style.viewTransitionName = 'active-product';
              document.startViewTransition(() => {
-                showProductModal(product);
-             }).finished.finally(() => {
+                // Only one element may carry the name per state: hand it from the card to the popup image.
                 img.style.viewTransitionName = '';
-                const modalImg = document.querySelector('.modal-product-image');
+                showProductModal(product);
+             }).finished.catch(() => {}).finally(() => {
+                img.style.viewTransitionName = '';
+                const modalImg = document.querySelector('.pm-image');
                 if (modalImg) modalImg.style.viewTransitionName = '';
              });
           } else {
@@ -1675,7 +1638,8 @@ async function initializeIndexPage() {
   }
 
   window.addEventListener('vendly:languagechange', () => {
-    applyFiltersAndRender();
+    renderProducts(allProducts).then(updateLoadMore);
+    updateStats();
   });
 
   function addProductEventListeners() {
@@ -2535,7 +2499,8 @@ async function initializeIndexPage() {
 
   // Load products on page load
   setupProductViewsRealtime();
-  loadProducts();
+  // The loading screen waits for this, so counters and listings are already in place when it fades.
+  window.__vendlyIndexReady = loadProducts();
   
   // Listen for purchase/reserve events from modal
   document.addEventListener('purchaseProduct', async (e) => {
@@ -3317,7 +3282,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   themeManager.init();
   initializeLanguage();
 
-  // Load global platform settings first (banner + feature toggles)
+  // Home page listings start loading right away, in parallel with the platform settings.
+  const indexInit = initializeIndexPage();
+
+  // Load global platform settings (banner + feature toggles)
   // Capped at 2.5 s so a slow network never keeps the loading screen up.
   try {
     await Promise.race([
@@ -3340,9 +3308,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Initialize page-specific functionality
   // These functions already guard by checking for page-specific elements
   try {
-    initializeIndexPage();
     initializeSellPage();
     initializeLoginPage();
+    // Home page: keep the loading screen until counters and the first listings are drawn
+    // (at most 4 s, so a slow network never traps the visitor behind it).
+    await Promise.race([
+      Promise.resolve(indexInit).then(() => window.__vendlyIndexReady).catch(() => {}),
+      new Promise(resolve => setTimeout(resolve, 4000))
+    ]);
   } finally {
     // Page is wired up: lift the loading screen (see VENDLY LOADER in each page's <head>).
     try { window.vendlyReady?.(); } catch (e) {}

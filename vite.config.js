@@ -33,6 +33,10 @@ export default defineConfig({
       }
     }
   },
+  // Debug logging stays in development; production builds drop console.log/debug calls.
+  esbuild: {
+    pure: process.env.NODE_ENV === 'production' ? ['console.log', 'console.debug'] : []
+  },
   css: {
     postcss: './postcss.config.cjs'
   }

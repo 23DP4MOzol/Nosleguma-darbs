@@ -7385,3 +7385,45 @@ html[data-theme="dark"] .navbar { background: rgba(15, 23, 42, 0.98); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Home page "Show more" (listings load 12 at a time). */
+.load-more-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 2rem 0 1rem;
+}
+.load-more-count {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.btn-load-more {
+  min-width: 220px;
+  padding: 0.85rem 2rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--primary);
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+.btn-load-more:hover:not(:disabled) {
+  background: var(--btn-solid, #0f766e);
+  border-color: var(--btn-solid, #0f766e);
+  color: #fff;
+  transform: translateY(-1px);
+}
+.btn-load-more:disabled { opacity: 0.6; cursor: progress; }
+
+/* Links styled as buttons/badges never get the default underline. */
+.balance-badge,
+.balance-badge:hover,
+a.btn,
+a.btn:hover,
+a.btn-sell,
+a.btn-sell:hover { text-decoration: none !important; }
+.page-header.section-header-centered { margin-bottom: 1.5rem; }

@@ -614,7 +614,54 @@ const SITE_LV = {
   'Sent an attachment': 'Nosūtīja pielikumu',
   'Item reserved': 'Prece rezervēta',
   'Type your question': 'Ierakstiet savu jautājumu',
-  'No response': 'Nav atbildes'
+  'No response': 'Nav atbildes',
+  'Support': 'Atbalsts',
+
+  // Wallet history (descriptions stored in the database)
+  'Order completed': 'Pasūtījums pabeigts',
+  'Order payment held in escrow': 'Pasūtījuma maksājums ieturēts darījuma kontā',
+  'Order refunded': 'Pasūtījums atmaksāts',
+  'Order cancelled': 'Pasūtījums atcelts',
+  'Balance top-up': 'Bilances papildināšana',
+  'Withdrawal': 'Izmaksa',
+
+  // Errors returned by the database
+  'A future meetup and location are required': 'Nepieciešams nākotnes tikšanās laiks un vieta',
+  'A verified account is required': 'Nepieciešams apstiprināts konts',
+  'Amount must be between €0.01 and €5000.00': 'Summai jābūt no €0.01 līdz €5000.00',
+  'Buyer account not found': 'Pircēja konts nav atrasts',
+  'Seller account not found': 'Pārdevēja konts nav atrasts',
+  'Account not found': 'Konts nav atrasts',
+  'Buying is disabled': 'Pirkšana ir atspējota',
+  'Listing is disabled': 'Sludināšana ir atspējota',
+  'Escrow unavailable': 'Darījuma konts nav pieejams',
+  'Insufficient balance': 'Nepietiekama bilance',
+  'Invalid delivery method': 'Nederīgs piegādes veids',
+  'Invalid listing duration': 'Nederīgs sludinājuma ilgums',
+  'Invalid order transition': 'Šo darbību ar pasūtījumu nevar veikt',
+  'Invalid product price': 'Nederīga produkta cena',
+  'Invalid request': 'Nederīgs pieprasījums',
+  'Invalid shipping selection': 'Nederīga piegādes izvēle',
+  'Invalid stock quantity': 'Nederīgs krājuma daudzums',
+  'Listing already reserved': 'Sludinājums jau ir rezervēts',
+  'Listing reserved by another buyer': 'Sludinājumu rezervējis cits pircējs',
+  'Listing unavailable': 'Sludinājums nav pieejams',
+  'Meetup cannot be confirmed': 'Tikšanos nevar apstiprināt',
+  'Only participants can confirm delivery': 'Piegādi var apstiprināt tikai darījuma dalībnieki',
+  'Only the buyer can confirm a shipped order': 'Nosūtītu pasūtījumu var apstiprināt tikai pircējs',
+  'Only the buyer can pay': 'Maksāt var tikai pircējs',
+  'Only the seller can renew a listing': 'Sludinājumu var atjaunot tikai pārdevējs',
+  'Order access denied': 'Piekļuve pasūtījumam liegta',
+  'Order cannot be cancelled; contact support': 'Pasūtījumu nevar atcelt — sazinieties ar atbalstu',
+  'Order cannot be paid': 'Pasūtījumu nevar apmaksāt',
+  'Order not found': 'Pasūtījums nav atrasts',
+  'Package weight requires a shipping quote': 'Paciņas svaram nepieciešams piegādes aprēķins',
+  'Product not found': 'Produkts nav atrasts',
+  'Recipient and address are required': 'Nepieciešams saņēmējs un adrese',
+  'Seller only offers meetup': 'Pārdevējs piedāvā tikai tikšanos klātienē',
+  'Seller only offers parcel locker delivery': 'Pārdevējs piedāvā tikai piegādi uz pakomātu',
+  'Shipping quote unavailable': 'Piegādes aprēķins nav pieejams',
+  'Tracking number required': 'Nepieciešams izsekošanas numurs'
 };
 for (const [en, lv] of Object.entries(SITE_LV)) if (!(en in LV)) LV[en] = lv;
 
@@ -628,7 +675,8 @@ Object.assign(LV_PREFIX, {
   'Closest lockers:': 'Tuvākie pakomāti:',
   'Resend in': 'Atkārtoti pēc',
   'Resend available in': 'Atkārtoti varēs sūtīt pēc',
-  'Status:': 'Statuss:'
+  'Status:': 'Statuss:',
+  'Created:': 'Izveidots:'
 });
 
 const PREFIXES = Object.entries(LV_PREFIX).sort((a, b) => b[0].length - a[0].length);
@@ -663,7 +711,9 @@ export function translateAdminText(text) {
   for (const [en, lv] of PREFIXES) {
     if (core.startsWith(en) || (core + tail).startsWith(en)) {
       const full = core + tail;
-      return lead + lv + full.slice(en.length);
+      const rest = full.slice(en.length);
+      const restLv = rest.trim() ? translateAdminText(rest.trim()) : null;
+      return lead + lv + (restLv ? rest.slice(0, rest.indexOf(rest.trim())) + restLv : rest);
     }
   }
   return null;
