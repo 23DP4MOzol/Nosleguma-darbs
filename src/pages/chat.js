@@ -269,19 +269,29 @@ async function fetchSupportTicketSummary() {
   }
 }
 
+// Translated string with an English fallback when the key is missing.
+function st(key, fallback) {
+  const value = i18n.t ? i18n.t(key) : key;
+  return value && value !== key ? value : fallback;
+}
+
+function supportStatusLabel(status) {
+  return st('support_status_' + String(status).toLowerCase(), String(status).replace(/_/g, ' '));
+}
+
 function buildSupportListItem(summary) {
-  const status = summary?.ticket?.status || 'Not taken';
+  const status = summary?.ticket?.status ? supportStatusLabel(summary.ticket.status) : st('support_not_taken', 'Not taken');
   const assignedLabel = summary?.assignedAdmin?.username
-    ? `Assigned to ${summary.assignedAdmin.username}`
-    : (summary?.fallbackAdmin?.username ? `Admin support: ${summary.fallbackAdmin.username}` : (summary?.unavailable ? 'Support setup required' : status));
+    ? `${st('support_assigned_to', 'Assigned to')} ${summary.assignedAdmin.username}`
+    : (summary?.fallbackAdmin?.username ? `${st('support_admin', 'Admin support')}: ${summary.fallbackAdmin.username}` : (summary?.unavailable ? st('support_setup_required', 'Support setup required') : status));
   const lastText = summary?.ticket?.description
     ? String(summary.ticket.description).slice(0, 80)
-    : 'Open a case with support';
+    : st('support_open_case', 'Open a case with support');
 
   return {
     id: SUPPORT_THREAD_KEY,
     kind: 'support',
-    title: 'Support',
+    title: st('support_title', 'Support'),
     last_message_at: summary?.session?.last_message_at || summary?.ticket?.created_at || null,
     status,
     assignedLabel,
@@ -518,7 +528,7 @@ async function openConversation(conv) {
 }
 
 function renderSupportWelcome(summary) {
-  const assigned = summary?.assignedAdmin?.username ? `Assigned to ${summary.assignedAdmin.username}` : 'No admin has taken this case yet.';
+  const assigned = summary?.assignedAdmin?.username ? `${st('support_assigned_to', 'Assigned to')} ${summary.assignedAdmin.username}` : st('support_no_admin_yet', 'No admin has taken this case yet.');
   const ticketStatus = summary?.ticket?.status ? `Status: ${summary.ticket.status}` : 'Start a support thread here.';
 
   chatMessages.innerHTML = `
@@ -558,10 +568,10 @@ async function openSupportThread() {
   }
 
   document.getElementById('activeUserAvatar').innerText = 'S';
-  document.getElementById('activeUserName').innerText = 'Support';
+  document.getElementById('activeUserName').innerText = st('support_title', 'Support');
   document.getElementById('activeUserStatus').innerText = supportThreadSummary?.assignedAdmin?.username
-    ? `In progress with ${supportThreadSummary.assignedAdmin.username}`
-    : (supportThreadSummary?.ticket?.status || 'Not taken');
+    ? `${st('support_in_progress_with', 'In progress with')} ${supportThreadSummary.assignedAdmin.username}`
+    : (supportThreadSummary?.ticket?.status ? supportStatusLabel(supportThreadSummary.ticket.status) : st('support_not_taken', 'Not taken'));
 
   if (!supportThreadSummary || supportThreadSummary.unavailable) {
     chatMessages.innerHTML = `
@@ -750,7 +760,7 @@ async function ensureSupportTicketAndSession(seedMessage = '') {
       user_id: currentUser.id,
       status: 'active',
       session_type: 'support',
-      title: 'Support'
+      title: st('support_title', 'Support')
     };
 
     let { data: session, error } = await supabase
@@ -930,7 +940,7 @@ async function reportConversationToSupport(conversation) {
   await loadConversations();
   setActiveSidebarItem(SUPPORT_THREAD_KEY);
   await openSupportThread();
-  await showInfoModal('The conversation was forwarded to support.', 'Support');
+  await showInfoModal(st('support_forwarded', 'The conversation was forwarded to support.'), st('support_title', 'Support'));
 }
 
 async function reportMessageToSupport(message) {
@@ -956,7 +966,7 @@ async function reportMessageToSupport(message) {
   });
 
   await loadConversations();
-  await showInfoModal('The message was reported to support.', 'Support');
+  await showInfoModal(st('support_reported', 'The message was reported to support.'), st('support_title', 'Support'));
 }
 
 async function ensureGlobalMessageListener() {

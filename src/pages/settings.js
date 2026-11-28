@@ -245,11 +245,7 @@ document.getElementById('saveProfileBtn')?.addEventListener('click', async (even
         comments: !!document.getElementById('notifComments')?.checked,
         swaps: !!document.getElementById('swapAlert')?.checked
       };
-      updates.notification_preferences = prefs; // attempt to save JSON/object
-      // also set legacy boolean columns for compatibility
-      updates.notify_orders = prefs.orders;
-      updates.notify_reviews = prefs.reviews;
-      updates.notify_comments = prefs.comments;
+      updates.notification_preferences = prefs;
     } catch (e) { /* ignore if DOM missing */ }
 
     // Try adding theme to update — but don't break the save if column doesn't exist
@@ -455,9 +451,8 @@ document.querySelectorAll('input[name="avatarType"]').forEach(radio => {
 // Theme Toggle
 // ============================
 // User theme toggle button in settings - triggers centralized theme toggle
-document.getElementById('userThemeToggle')?.addEventListener('click', () => {
-  themeManager.toggle();
-});
+// The theme toggle button is wired up by themeManager.init() (theme.js); adding a second
+// listener here made every click switch the theme twice, so nothing changed.
 
 const emailChangeModal = document.getElementById('emailChangeModal');
 const newEmailInput = document.getElementById('newEmailInput');

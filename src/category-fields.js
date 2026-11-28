@@ -400,7 +400,18 @@ const ATTRS_END = '-->';
  * Extract extra attributes embedded in the product description.
  * Returns { description: cleanDescription, attrs: { key: value, ... } }
  */
+// Hidden delivery settings saved by the sell form; never shown to buyers.
+const DELIVERY_MARKER_RE = /\s*<!--vendly-delivery:[\s\S]*?-->/g;
+
 export function parseProductAttrs(rawDescription) {
+  const parsed = parseProductAttrsRaw(rawDescription);
+  if (typeof parsed.description === 'string') {
+    parsed.description = parsed.description.replace(DELIVERY_MARKER_RE, '').trimEnd();
+  }
+  return parsed;
+}
+
+function parseProductAttrsRaw(rawDescription) {
   if (!rawDescription || typeof rawDescription !== 'string') {
     return { description: rawDescription || '', attrs: {} };
   }
@@ -448,19 +459,80 @@ export function getFieldDef(category, key) {
 /**
  * Build an HTML snippet showing extra attributes as badges/tags.
  */
-export function renderAttrBadges(category, attrs) {
-  if (!attrs || Object.keys(attrs).length === 0) return '';
-  const fields = CATEGORY_FIELDS[(category || '').toLowerCase()] || [];
+// Latvian names for the category-specific fields and their select options.
+const FIELD_LABELS_LV = {
+  brand: 'Zīmols', make: 'Marka', model: 'Modelis', screen_size: 'Ekrāna izmērs', storage: 'Atmiņa',
+  color: 'Krāsa', size: 'Izmērs', gender: 'Dzimums', material: 'Materiāls', dimensions: 'Izmēri (PxDxA)',
+  room: 'Telpa', author: 'Autors', isbn: 'ISBN', pages: 'Lappuses', book_language: 'Valoda', genre: 'Žanrs',
+  sport_type: 'Sporta veids', year: 'Gads', mileage: 'Nobraukums (km)', fuel_type: 'Degviela',
+  transmission: 'Ātrumkārba'
+};
+
+const OPTION_LABELS_LV = {
+  'sport_type:outdoor': 'Pārgājieni, āra aktivitātes',
+  men: 'Vīriešu', women: 'Sieviešu', unisex: 'Unisex', kids: 'Bērnu',
+  wood: 'Koks', metal: 'Metāls', plastic: 'Plastmasa', glass: 'Stikls', fabric: 'Audums', leather: 'Āda', mixed: 'Jaukts',
+  living_room: 'Viesistaba', bedroom: 'Guļamistaba', kitchen: 'Virtuve', bathroom: 'Vannas istaba', office: 'Birojs',
+  outdoor: 'Āra', garden: 'Dārzs', garage: 'Garāža', other: 'Cits',
+  fiction: 'Daiļliteratūra', non_fiction: 'Populārzinātniskā', science: 'Zinātne', history: 'Vēsture',
+  children: 'Bērniem', textbook: 'Mācību grāmata', comics: 'Komiksi',
+  football: 'Futbols', basketball: 'Basketbols', tennis: 'Teniss', cycling: 'Riteņbraukšana', running: 'Skriešana',
+  swimming: 'Peldēšana', gym: 'Trenažieru zāle, fitness', winter: 'Ziemas sporta veidi',
+  petrol: 'Benzīns', diesel: 'Dīzelis', electric: 'Elektriskais', hybrid: 'Hibrīds', lpg: 'Gāze (LPG)',
+  manual: 'Manuālā', automatic: 'Automātiskā'
+};
+
+function isLatvian(lang) {
+  if (lang) return lang === 'lv';
+  try {
+    const stored = globalThis.localStorage?.getItem('language') || globalThis.localStorage?.getItem('lang');
+    return (globalThis.document?.documentElement?.lang || stored || 'lv').slice(0, 2) === 'lv';
+  } catch (e) {
+    return true;
+  }
+}
+
+/** Field label in the current (or given) language. */
+export function getFieldLabel(field, lang) {
+  if (!field) return '';
+  return isLatvian(lang) ? (FIELD_LABELS_LV[field.key] || field.label) : field.label;
+}
+
+/** Label for a stored select value in the current (or given) language. */
+export function getOptionLabel(field, value, lang) {
+  const option = field && Array.isArray(field.options) ? field.options.find(o => o.value === value) : null;
+  const english = option ? option.label : value;
+  if (!isLatvian(lang)) return english;
+  return OPTION_LABELS_LV[`${field?.key}:${value}`] || OPTION_LABELS_LV[value] || english;
+}
+
+function describeAttrs(category, attrs) {
+  if (!attrs || Object.keys(attrs).length === 0) return [];
+  const fields = getCategoryFieldsFor(category).length ? getCategoryFieldsFor(category) : (CATEGORY_FIELDS[(category || '').toLowerCase()] || []);
   return Object.entries(attrs).map(([key, value]) => {
-    if (!value) return '';
+    if (value === undefined || value === null || String(value).trim() === '') return null;
     const field = fields.find(f => f.key === key);
-    const label = field ? field.label : key;
-    const emoji = field ? (field.emoji || '') : '';
-    const displayValue = field && field.type === 'select' && field.options
-      ? (field.options.find(o => o.value === value)?.label || value)
-      : value;
-    return `<span style="display:inline-flex;align-items:center;gap:0.25rem;background:var(--secondary,#f3f4f6);color:var(--fg,#374151);padding:0.25rem 0.5rem;border-radius:6px;font-size:0.75rem;font-weight:500;border:1px solid var(--border,#e5e7eb);">${emoji} ${escapeHtml(label)}: ${escapeHtml(displayValue)}</span>`;
-  }).filter(Boolean).join(' ');
+    return {
+      emoji: field ? (field.emoji || '') : '',
+      label: field ? getFieldLabel(field) : key,
+      value: field && field.type === 'select' ? getOptionLabel(field, value) : String(value)
+    };
+  }).filter(Boolean);
+}
+
+export function renderAttrBadges(category, attrs) {
+  return describeAttrs(category, attrs).map(({ emoji, label, value }) =>
+    `<span class="attr-chip">${emoji ? `<span aria-hidden="true">${emoji}</span>` : ''}<span class="attr-chip-label">${escapeHtml(label)}:</span> ${escapeHtml(value)}</span>`
+  ).join(' ');
+}
+
+/** Two-column spec list (label / value) for the product popup. */
+export function renderAttrList(category, attrs) {
+  const rows = describeAttrs(category, attrs);
+  if (!rows.length) return '';
+  return `<dl class="pm-specs">${rows.map(({ label, value }) =>
+    `<div class="pm-spec"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`
+  ).join('')}</dl>`;
 }
 
 /**

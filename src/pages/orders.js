@@ -9,6 +9,7 @@ import { fetchOmnivaBalticLockers } from '../lib/omniva-lockers.js';
 import { getPlatformSettings } from '../platform-settings.js';
 import { logAuditEvent } from '../audit.js';
 import { isListingExpired } from '../listing-utils.js';
+import { escapeHtml, safeMediaUrl } from '../html.js';
 
 // ============================
 // State
@@ -906,16 +907,45 @@ function setupOrderListeners() {
   if (df) df.addEventListener('change', function(e) { currentDeliveryFilter = e.target.value; filterOrders(); });
 }
 
+// The orders table has no foreign keys, so PostgREST cannot embed buyer/seller/product
+// (and products has no `images` column). Load the related rows separately instead.
+async function attachOrderRelations(orders) {
+  if (!orders.length) return orders;
+  var uniq = function(list) { return list.filter(function(v, i, a) { return v && a.indexOf(v) === i; }); };
+  var userIds = uniq(orders.map(function(o) { return o.buyer_id; }).concat(orders.map(function(o) { return o.seller_id; })));
+  var productIds = uniq(orders.map(function(o) { return o.product_id; }));
+  var users = {}, products = {};
+  try {
+    if (userIds.length) {
+      var ur = await supabase.from('users').select('id, username, avatar_url').in('id', userIds);
+      (ur.data || []).forEach(function(u) { users[u.id] = u; });
+    }
+    if (productIds.length) {
+      var pr = await supabase.from('products').select('*').in('id', productIds);
+      (pr.data || []).forEach(function(p) { products[p.id] = p; });
+    }
+  } catch (err) {
+    console.warn('Could not load order relations', err);
+  }
+  return orders.map(function(o) {
+    return Object.assign({}, o, {
+      buyer: users[o.buyer_id] || null,
+      seller: users[o.seller_id] || null,
+      product: products[o.product_id] || null
+    });
+  });
+}
+
 async function loadOrders() {
   try {
     var res = await supabase
       .from('orders')
-      .select('*, buyer:buyer_id(id, username, avatar_url), seller:seller_id(id, username, avatar_url), product:product_id(id, name, price, images, image_url, category)')
+      .select('*')
       .or('buyer_id.eq.' + currentUser.id + ',seller_id.eq.' + currentUser.id)
       .order('created_at', { ascending: false });
 
     if (res.error) throw res.error;
-    allOrders = res.data || [];
+    allOrders = await attachOrderRelations(res.data || []);
     filterOrders();
   } catch (error) {
     console.error('Error loading orders:', error);
@@ -1065,12 +1095,13 @@ window.viewOrderDetails = async function(orderId) {
   try {
     var res = await supabase
       .from('orders')
-      .select('*, buyer:buyer_id(id, username, avatar_url), seller:seller_id(id, username, avatar_url), product:product_id(id, name, description, price, images, image_url, category)')
+      .select('*')
       .eq('id', orderId)
       .single();
 
     if (res.error) throw res.error;
-    displayOrderDetails(res.data);
+    var withRelations = await attachOrderRelations([res.data]);
+    displayOrderDetails(withRelations[0]);
   } catch (error) {
     console.error('Error loading order details:', error);
     toast(t('co_err_load_details'), 'error');
@@ -1146,7 +1177,8 @@ function displayOrderDetails(order) {
   // Other user info
   content += '<div class="order-details-section"><h3>' + (isBuyer ? t('orders_seller_info') : t('orders_buyer_info')) + '</h3>' +
     '<div class="user-info">';
-  if (otherUser && otherUser.avatar_url) content += '<img src="' + otherUser.avatar_url + '" alt="Avatar" class="user-avatar">';
+  const otherUserAvatar = safeMediaUrl(otherUser?.avatar_url);
+  if (otherUserAvatar) content += '<img src="' + escapeHtml(otherUserAvatar) + '" alt="Avatar" class="user-avatar">';
   content += '<div><p><strong>' + t('orders_username') + ':</strong> ' + esc(otherUser ? (otherUser.username || 'N/A') : 'N/A') + '</p>' +
     '<p><strong>' + t('orders_email') + ':</strong> ' + esc(otherUser ? (otherUser.email || 'N/A') : 'N/A') + '</p>' +
     '<a href="chat.html?seller=' + (otherUser ? otherUser.id : '') + '" class="btn btn-secondary">\uD83D\uDCAC ' + t('orders_message') + '</a>' +

@@ -521,7 +521,11 @@ window.proceedToPayment = async function() {
     document.getElementById('checkoutPayBtn').disabled = false;
     document.getElementById('checkoutPayBtn').textContent = 'Proceed to Payment';
   }
-  finally { button.disabled = false; }
+  finally {
+    // `button` was never defined here, so every checkout ended in a ReferenceError.
+    const payBtn = document.getElementById('checkoutPayBtn');
+    if (payBtn) payBtn.disabled = false;
+  }
 };
 
 // ============================

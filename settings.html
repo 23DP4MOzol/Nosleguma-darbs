@@ -127,7 +127,7 @@ setTimeout(window.vendlyReady,8000);})();
           </div>
           <div>
             <div style="font-size: 1.25rem; font-weight: 700, color: var(--fg);" id="userSalesCount">0</div>
-            <div style="font-size: 0.75rem; color: var(--muted);">Sales</div>
+            <div style="font-size: 0.75rem; color: var(--muted);" data-i18n="stat_sales">Sales</div>
           </div>
           <div>
             <div style="font-size: 1.25rem; font-weight: 700; color: var(--fg);" id="userRating">0.0</div>
@@ -142,7 +142,7 @@ setTimeout(window.vendlyReady,8000);})();
         
         <label style="display: block; margin-bottom: 1rem;">
           <span style="display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.875rem; color: var(--fg);" data-i18n="username">Username</span>
-          <input type="text" id="usernameInput" placeholder="Your username" style="width: 100%; padding: 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.875rem; background: var(--bg); color: var(--fg);">
+          <input type="text" id="usernameInput" data-i18n-placeholder="username_placeholder" placeholder="Your username" style="width: 100%; padding: 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.875rem; background: var(--bg); color: var(--fg);">
         </label>
 
         <label style="display: block; margin-bottom: 1rem;">
@@ -154,7 +154,7 @@ setTimeout(window.vendlyReady,8000);})();
             </label>
             <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
               <input type="radio" name="avatarType" value="file" style="margin: 0;">
-              <span style="font-size: 0.875rem; color: var(--fg);">Upload File</span>
+              <span style="font-size: 0.875rem; color: var(--fg);" data-i18n="upload_file">Upload File</span>
             </label>
           </div>
           <input type="url" id="avatarUrlInput" placeholder="https://example.com/avatar.jpg" style="width: 100%; padding: 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.875rem; background: var(--bg); color: var(--fg);">
@@ -163,7 +163,7 @@ setTimeout(window.vendlyReady,8000);})();
 
         <label style="display: block; margin-bottom: 1rem;">
           <span style="display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.875rem; color: var(--fg);" data-i18n="bio">Bio</span>
-          <textarea id="bioInput" placeholder="Tell others about yourself..." rows="4" style="width: 100%; padding: 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.875rem; background: var(--bg); color: var(--fg); resize: vertical;"></textarea>
+          <textarea id="bioInput" data-i18n-placeholder="bio_placeholder" placeholder="Tell others about yourself..." rows="4" style="width: 100%; padding: 0.75rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.875rem; background: var(--bg); color: var(--fg); resize: vertical;"></textarea>
         </label>
 
         <label style="display: block; margin-bottom: 1rem;">

@@ -33,7 +33,7 @@ import { showProductModal as openSharedProductModal } from './product-modal.js';
 import './checkout-modal.js';
 import './sw-register.js';
 import { showConfirmModal, showInfoModal } from './ui/modal.js';
-import { parseProductAttrs, getCategoryDisplayName, renderAttrBadges } from './category-fields.js';
+import { parseProductAttrs, getCategoryDisplayName, renderAttrList } from './category-fields.js';
 import { formatListingPrice, getListingExpiryInfo, isListingExpired } from './listing-utils.js';
 // AI widget disabled - requires Netlify functions setup
 // import './ai-widget.js';
@@ -1598,47 +1598,37 @@ async function initializeIndexPage() {
           </div>
         </div>
         <div class="product-info">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+          <div class="pc-top">
             <span class="product-category">${categoryText}</span>
-            ${conditionText ? `<span style="background: #ccfbf1; color: #115e59; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 500;">${conditionEmoji[product.condition]} ${conditionText}</span>` : ''}
+            ${conditionText ? `<span class="pc-condition">${conditionEmoji[product.condition] || ''} ${conditionText}</span>` : ''}
           </div>
           <h3 class="product-name">${nameText}</h3>
-          <div class="product-seller" style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
-            <div class="seller-avatar" style="width:24px; height:24px; border-radius:50%; background:linear-gradient(135deg,#14b8a6,#0f766e); display:flex; align-items:center; justify-content:center; font-size:12px; color:white; font-weight:600; cursor:pointer;" onclick="event.stopPropagation(); showUserProfile('${product.seller_id}')">
-              \ud83d\udc64
-            </div>
-            <span class="seller-name" style="font-size:0.875rem; color:var(--muted); cursor:pointer;" onclick="event.stopPropagation(); showUserProfile('${product.seller_id}')">
-              ${escapeHtml(product.users?.username || (i18n.t ? i18n.t('unknown_seller') : 'Unknown'))}
-            </span>
+          <button type="button" class="pc-seller" onclick="event.stopPropagation(); showUserProfile('${escapeHtml(product.seller_id)}')">
+            <span class="pc-seller-avatar" aria-hidden="true">${escapeHtml((product.users?.username || '?').charAt(0).toUpperCase())}</span>
+            <span class="seller-name">${escapeHtml(product.users?.username || (i18n.t ? i18n.t('unknown_seller') : 'Unknown'))}</span>
+          </button>
+          <div class="product-meta pc-meta">
+            <span>❤️ ${likesCount}</span>
+            <span data-views-for="${escapeHtml(product.id)}">👁 ${viewsCount}</span>
+            ${locationText ? `<span>📍 ${locationText}</span>` : ''}
           </div>
-          <div class="product-meta" style="display:flex; gap:1rem; align-items:center;">
-            <span style="font-size:0.8rem; color:var(--muted);">\u2764\ufe0f ${likesCount}</span>
-            <span style="font-size:0.8rem; color:var(--muted);" data-views-for="${escapeHtml(product.id)}">\ud83d\udc41 ${viewsCount}</span>
-            ${locationText ? `<span style="font-size:0.8rem; color:var(--muted);">\ud83d\udccd ${locationText}</span>` : ''}
-            <span style="font-size:0.8rem; color:var(--muted);">\ud83d\udce6 ${escapeHtml(stock)}</span>
-          </div>
-          ${expiryBadge ? `<div style="margin:0.6rem 0 0.25rem 0;">${expiryBadge}</div>` : ''}
+          ${expiryBadge ? `<div class="pc-expiry">${expiryBadge}</div>` : ''}
           <p class="product-description">${escapeHtml(cleanDescription) || (i18n.t ? i18n.t('no_description') : 'No description available.')}</p>
           <div class="product-footer">
             <div class="product-price">
               ${product.original_price && product.original_price > product.price ?
-                `<span class="price-original">\u20ac${formatListingPrice(product.original_price)}</span>` : ''}
-              <span class="price-currency">\u20ac</span>
-              <span class="price-amount">${price}</span>
+                `<span class="price-original">€${formatListingPrice(product.original_price)}</span>` : ''}
+              <span class="price-currency">€</span><span class="price-amount">${price}</span>
             </div>
             <div class="product-actions">
-              ${isSoldRecently ? `<span style="color:#ef4444; font-weight:700; font-size:0.875rem;">${i18n.t('sold_label')}</span>` :
-                  ((currentUser && product.seller_id === currentUser.id) ? '' : `<button class="btn-buy-now" data-id="${escapeHtml(product.id)}" data-i18n="buyNow">\ud83d\uded2 Buy Now</button>`)}
+              ${isSoldRecently ? `<span class="pc-sold">${i18n.t('sold_label')}</span>` :
+                  ((currentUser && product.seller_id === currentUser.id) ? '' : `<button class="btn-buy-now" data-id="${escapeHtml(product.id)}" data-i18n="buyNow">Buy Now</button>`)}
             </div>
           </div>
           ${canManage ? `
-            <div class="product-management-actions" style="display: flex; gap: 0.5rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border);">
-              <button class="btn-edit-product" data-product-id="${escapeHtml(product.id)}" style="flex: 1; padding: 0.5rem; background: #0d9488; color: white; border: none; border-radius: 6px; font-size: 0.875rem; cursor: pointer; font-weight: 500; transition: background 0.2s;">
-                \u270f\ufe0f Edit
-              </button>
-              <button class="btn-delete-product" data-product-id="${escapeHtml(product.id)}" style="flex: 1; padding: 0.5rem; background: #ef4444; color: white; border: none; border-radius: 6px; font-size: 0.875rem; cursor: pointer; font-weight: 500; transition: background 0.2s;">
-                \ud83d\uddd1\ufe0f Delete
-              </button>
+            <div class="product-management-actions">
+              <button class="btn-edit-product" data-product-id="${escapeHtml(product.id)}">✏️ ${i18n.t ? i18n.t('edit') : 'Edit'}</button>
+              <button class="btn-delete-product" data-product-id="${escapeHtml(product.id)}">🗑️ ${i18n.t ? i18n.t('delete') : 'Delete'}</button>
             </div>
           ` : ''}
         </div>
@@ -1865,90 +1855,69 @@ async function initializeIndexPage() {
     const price = formatListingPrice(product.price);
     const { description: cleanDescription, attrs } = parseProductAttrs(product.description || '');
     const categoryLabel = getCategoryDisplayName(product.category, i18n.lang);
-    const expiryBadge = renderExpiryBadge(product);
-    const attrBadges = renderAttrBadges(product.category, attrs);
     
+    const t = (key, fallback) => {
+      const value = i18n.t ? i18n.t(key) : key;
+      return value && value !== key ? value : fallback;
+    };
+    const specList = renderAttrList(product.category, attrs);
+    const expiry = getListingExpiryInfo(product.valid_until);
+    const expiryChip = !expiry.hasExpiry ? ''
+      : expiry.isExpired
+        ? `<span class="pm-chip pm-chip--bad">⏰ ${t('listing_expired', 'Expired')}</span>`
+        : `<span class="pm-chip pm-chip--time">⏳ ${expiry.status === 'ending_soon' ? t('listing_expires_today', 'Ends today') : `${t('listing_time_remaining', 'Time left')}: ${expiry.shortLabel}`}</span>`;
+    const locationLabel = getLocationLabel(product.location) || t('not_specified', 'Not specified');
+    const stockChip = product.stock > 0
+      ? `<span class="pm-chip pm-chip--ok">${product.stock} ${t('in_stock_label', 'in stock')}</span>`
+      : `<span class="pm-chip pm-chip--bad">${t('out_of_stock_label', 'Out of stock')}</span>`;
+
     modalBody.innerHTML = `
-      <div class="modal-product-grid">
-        <div>
-          <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(product.name)}" class="modal-product-image" style="view-transition-name: active-product;">
+      <div class="pm">
+        <div class="pm-media">
+          <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(product.name)}" class="pm-image" style="view-transition-name: active-product;">
         </div>
 
-        <div class="modal-product-info">
-          <h1>${escapeHtml(product.name)}</h1>
-          <div class="modal-product-price">€${price}</div>
-          
-          <div class="modal-product-meta">
-            <span class="modal-badge" style="background: #ccfbf1; color: #115e59;">
-              ${conditionEmoji[product.condition] || '📦'} ${escapeHtml(conditionText)}
-            </span>
-            <span class="modal-badge" style="background: #fef3c7; color: #92400e;">
-              📍 ${escapeHtml(product.location) || (i18n.t ? i18n.t('not_specified') : 'Not specified')}
-            </span>
-            <span class="modal-badge" style="background: #ecfeff; color: #155e75;">
-              📦 ${escapeHtml(categoryLabel) || 'other'}
-            </span>
-            ${product.stock > 0 
-              ? `<span class="modal-badge" style="background: #d1fae5; color: #065f46;">✓ ${product.stock} ${i18n.t ? i18n.t('in_stock_label') : 'in stock'}</span>`
-              : `<span class="modal-badge" style="background: #fee2e2; color: #991b1b;">✗ ${i18n.t ? i18n.t('out_of_stock_label') : 'Out of stock'}</span>`
-            }
+        <div class="pm-info">
+          <p class="pm-eyebrow">${escapeHtml(categoryLabel || '')}<span aria-hidden="true">·</span>${escapeHtml(locationLabel)}</p>
+          <h2 class="pm-title">${escapeHtml(product.name)}</h2>
+          <div class="pm-price">€${price}</div>
+
+          <div class="pm-chips">
+            <span class="pm-chip">${conditionEmoji[product.condition] || '📦'} ${escapeHtml(getConditionLabel(product.condition) || conditionText)}</span>
+            ${stockChip}
+            ${expiryChip}
           </div>
-          ${expiryBadge ? `<div style="margin-bottom:0.75rem;">${expiryBadge}</div>` : ''}
-          ${attrBadges ? `<div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-bottom:0.75rem;">${attrBadges}</div>` : ''}
-          
-          <div class="modal-description">
-            <h3 style="margin-bottom: 0.75rem; font-size: 1.125rem;">${i18n.t ? i18n.t('modal_description') : 'Description'}</h3>
-            <p>${escapeHtml(cleanDescription) || (i18n.t ? i18n.t('no_description') : 'No description available.')}</p>
+
+          ${specList}
+
+          <section class="pm-section">
+            <h3 class="pm-section-title">${t('modal_description', 'Description')}</h3>
+            <p class="pm-desc">${escapeHtml(cleanDescription) || t('no_description', 'No description available.')}</p>
+          </section>
+
+          <div class="pm-seller">
+            <div class="pm-avatar" id="modalSellerAvatar">${sellerData?.username ? escapeHtml(sellerData.username.charAt(0).toUpperCase()) : '?'}</div>
+            <div class="pm-seller-text modal-seller-info">
+              <h3 id="modalSellerName" class="pm-seller-name" role="button" tabindex="0">${escapeHtml(sellerData?.username) || t('unknown_seller', 'Unknown seller')}</h3>
+              <div class="pm-seller-meta">
+                <span id="modalSellerRating">${t('pm_no_reviews', 'No reviews yet')}</span>
+                <span id="modalSellerSince">${t('modal_member_since', 'Member since')} ${sellerData?.created_at ? new Date(sellerData.created_at).toLocaleDateString() : '—'}</span>
+              </div>
+            </div>
+            ${product.seller_id ? `<button class="pm-btn pm-btn--ghost pm-btn--sm" id="chatSellerBtn" data-seller="${product.seller_id}" data-product="${product.id}">💬 ${t('modal_chat_seller', 'Chat')}</button>` : ''}
           </div>
-          
-          <!-- Product Stats -->
-          <div class="modal-stats">
-            <div class="modal-stat">
-              <div class="modal-stat-value">❤️ ${productLikes}</div>
-              <div class="modal-stat-label">${i18n.t ? i18n.t('modal_likes') : 'Likes'}</div>
-            </div>
-            <div class="modal-stat">
-              <div class="modal-stat-value" id="modalViewsCount">👁️ ${productViews}</div>
-              <div class="modal-stat-label">${i18n.t ? i18n.t('modal_views') : 'Views'}</div>
-            </div>
+
+          <div class="pm-actions">
+            <button class="pm-btn pm-btn--ghost" id="likeProductBtn">❤️ ${t('modal_like_product', 'Like')}</button>
+            ${product.stock > 0 ? `<button class="pm-btn pm-btn--primary" id="modalBuyBtn" data-id="${product.id}">${t('buyNow', 'Buy now')} · €${price}</button>` : ''}
+          </div>
+
+          <div class="pm-stats">
+            <span class="modal-stat-value" id="modalLikesCount">❤️ ${productLikes}</span> ${t('modal_likes', 'Likes')}
+            <span aria-hidden="true">·</span>
+            <span id="modalViewsCount">👁️ ${productViews}</span> ${t('modal_views', 'Views')}
           </div>
         </div>
-      </div>
-      
-      <!-- Seller Information -->
-      <div class="modal-seller-card">
-        <div class="modal-seller-header">
-          <div class="modal-seller-avatar" id="modalSellerAvatar">
-            ${sellerData?.username ? sellerData.username.charAt(0).toUpperCase() : '?'}
-          </div>
-          <div class="modal-seller-info">
-            <h3 id="modalSellerName" style="cursor:pointer; color:#0d9488;">${escapeHtml(sellerData?.username) || (i18n.t ? i18n.t('unknown_seller') : 'Unknown Seller')}</h3>
-            <div class="modal-seller-rating" id="modalSellerRating">
-              ${'⭐'.repeat(Math.floor(sellerRating))} ${sellerRating}/5 (${sellerReviews} reviews)
-            </div>
-            <div id="modalSellerSince" style="font-size: 0.875rem; color: var(--muted); margin-top: 0.25rem;">
-              ${i18n.t ? i18n.t('modal_member_since') : 'Member since'} ${sellerData?.created_at ? new Date(sellerData.created_at).toLocaleDateString() : 'N/A'}
-            </div>
-          </div>
-        </div>
-        
-        ${product.seller_id ? `
-          <button class="modal-btn modal-btn-secondary" style="width: 100%; margin-top: 1rem;" id="chatSellerBtn" data-seller="${product.seller_id}" data-product="${product.id}">
-            💬 ${i18n.t ? i18n.t('modal_chat_seller') : 'Chat with Seller'}
-          </button>
-        ` : ''}
-      </div>
-      
-      <!-- Action Buttons -->
-      <div class="modal-actions">
-        <button class="modal-btn modal-btn-secondary" id="likeProductBtn">
-          ❤️ ${i18n.t ? i18n.t('modal_like_product') : 'Like Product'}
-        </button>
-        ${product.stock > 0 ? `
-          <button class="modal-btn modal-btn-primary" id="modalBuyBtn" data-id="${product.id}">
-            🛒 ${i18n.t ? i18n.t('buyNow') : 'Buy Now'} - €${price}
-          </button>
-        ` : ''}
       </div>
     `;
     
@@ -1975,7 +1944,7 @@ async function initializeIndexPage() {
           const sellerSinceEl = document.getElementById('modalSellerSince');
           if (sellerNameEl) sellerNameEl.textContent = sellerData.username || (i18n.t ? i18n.t('unknown_seller') : 'Unknown Seller');
           if (sellerAvatarEl) sellerAvatarEl.textContent = sellerData.username ? sellerData.username.charAt(0).toUpperCase() : '?';
-          if (sellerSinceEl) sellerSinceEl.textContent = `${i18n.t ? i18n.t('modal_member_since') : 'Member since'} ${sellerData.created_at ? new Date(sellerData.created_at).toLocaleDateString() : 'N/A'}`;
+          if (sellerSinceEl) sellerSinceEl.textContent = `${i18n.t ? i18n.t('modal_member_since') : 'Member since'} ${sellerData.created_at ? new Date(sellerData.created_at).toLocaleDateString() : '—'}`;
         }
 
         if (reviewsResult?.data && modal.dataset.productId === String(product.id)) {
@@ -1984,11 +1953,13 @@ async function initializeIndexPage() {
             ? (reviewsResult.data.reduce((sum, r) => sum + Number(r.rating || 0), 0) / sellerReviews).toFixed(1)
             : 0;
           const sellerRatingEl = document.getElementById('modalSellerRating');
-          if (sellerRatingEl) sellerRatingEl.textContent = `${'★'.repeat(Math.floor(sellerRating))} ${sellerRating}/5 (${sellerReviews} reviews)`;
+          if (sellerRatingEl) sellerRatingEl.textContent = sellerReviews
+            ? `★ ${sellerRating} (${sellerReviews} ${i18n.t('pm_reviews_count') !== 'pm_reviews_count' ? i18n.t('pm_reviews_count') : 'reviews'})`
+            : (i18n.t('pm_no_reviews') !== 'pm_no_reviews' ? i18n.t('pm_no_reviews') : 'No reviews yet');
         }
 
         if (typeof likesResult?.count === 'number' && modal.dataset.productId === String(product.id)) {
-          const likesEl = modal.querySelector('.modal-stat-value');
+          const likesEl = document.getElementById('modalLikesCount');
           if (likesEl) likesEl.textContent = `❤️ ${likesResult.count}`;
         }
       } catch (error) {

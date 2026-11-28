@@ -9,6 +9,7 @@ import { getPlatformSettings } from '../platform-settings.js';
 import { logAuditEvent } from '../audit.js';
 import { escapeHtml } from '../html.js';
 import { getListingFeeForDuration } from '../listing-utils.js';
+import { getFieldLabel, getOptionLabel } from '../category-fields.js';
 
 let listingDisabledByAdmin = false;
 let editingProductId = null;
@@ -68,7 +69,8 @@ const EXTRA_FIELD_I18N = {
 
 function tFieldLabel(field) {
   const key = EXTRA_FIELD_I18N[field.key];
-  return key ? i18n.t(key) : field.label;
+  const translated = key ? i18n.t(key) : key;
+  return translated && translated !== key ? translated : getFieldLabel(field);
 }
 
 function tFieldPlaceholder(field) {
@@ -76,7 +78,9 @@ function tFieldPlaceholder(field) {
   if (!baseKey) return field.placeholder || '';
   const key = `${baseKey}_ph`;
   const translated = i18n.t(key);
-  return translated !== key ? translated : (field.placeholder || '');
+  if (translated !== key) return translated;
+  const placeholder = field.placeholder || '';
+  return i18n.lang === 'lv' ? placeholder.replace(/^e\.g\.\s*/i, 'piem., ').replace(/^Enter brand$/, 'Ievadiet zīmolu').replace(/^Enter color$/, 'Ievadiet krāsu') : placeholder;
 }
 
 function readFilesAsDataUrls(files) {
@@ -169,7 +173,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       extraGrid.innerHTML = fields.map(f => {
         if (f.type === 'select') {
           const label = tFieldLabel(f);
-          const opts = f.options.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
+          const opts = f.options.map(o => `<option value="${o.value}">${getOptionLabel(f, o.value)}</option>`).join('');
           return `<label class="form-field">
             <span class="form-label">${f.emoji || ''} ${label}${f.required ? ' *' : ''}</span>
             <select id="extra_${f.key}" class="form-select" ${f.required ? 'required' : ''}>
@@ -365,14 +369,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Real-time preview update
   function updatePreview() {
-    const name = document.getElementById('productNameInput').value || 'Product Name';
-    const category = document.getElementById('productCategoryInput').value || 'Category';
-    const categoryLabel = getCategoryDisplayName(category, i18n.lang);
+    const tr = (key, fallback) => { const v = i18n.t(key); return v && v !== key ? v : fallback; };
+    const name = document.getElementById('productNameInput').value || tr('sell_preview_name', 'Product name');
+    const category = document.getElementById('productCategoryInput').value || '';
+    const categoryLabel = category ? getCategoryDisplayName(category, i18n.lang) : tr('sell_preview_category', 'Category');
     const price = parseFloat(document.getElementById('productPriceInput').value) || 0;
     const condition = document.getElementById('productConditionInput').value || '';
     const stock = parseInt(document.getElementById('productStockInput').value) || 1;
     const location = document.getElementById('productLocationInput').value || '';
-    const description = document.getElementById('productDescriptionInput').value || 'Product description...';
+    const description = document.getElementById('productDescriptionInput').value || tr('sell_preview_description', 'Product description…');
 
     let imageUrl = NO_IMAGE;
 
@@ -395,44 +400,28 @@ document.addEventListener('DOMContentLoaded', async () => {
       'poor': '⚠️'
     };
 
-    const categoryEmoji = {
-      'Electronics': '📱',
-      'Clothing': '👕',
-      'Furniture': '🪑',
-      'Books': '📚',
-      'Sports': '⚽',
-      'Home': '🏠',
-      'Vehicles': '🚗',
-      'Other': '📦'
-    };
-
+    const priceText = Number.isFinite(price) ? price.toFixed(2) : '0.00';
+    const locationText = location ? tr('location_' + String(location).toLowerCase(), location).replace(/^[^\p{L}\p{N}]+/u, '').trim() : '';
     productPreview.innerHTML = `
-      <div style="display: flex; flex-direction: column; gap: 1rem;">
-        <div style="width: 100%; height: 250px; border-radius: 12px; overflow: hidden; background: var(--secondary); position: relative;">
-          <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(name)}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.onerror=null;this.src='${NO_IMAGE}'">
-          ${stock > 0 ? '' : '<div style="position: absolute; top: 10px; left: 10px; background: #ef4444; color: white; padding: 0.25rem 0.75rem; border-radius: 100px; font-size: 0.75rem; font-weight: 600;">Out of Stock</div>'}
+      <div class="product-card-modern sell-preview-card">
+        <div class="product-image-container">
+          <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(name)}" class="product-image" onerror="this.onerror=null;this.src='${NO_IMAGE}'">
+          ${stock > 0 ? '' : `<span class="product-badge-new" style="background:#ef4444;">${escapeHtml(tr('out_of_stock_label', 'Out of stock'))}</span>`}
         </div>
-        <div>
-          <div style="display: inline-block; background: var(--secondary); color: var(--primary); padding: 0.25rem 0.75rem; border-radius: 6px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 0.75rem;">
-            ${categoryEmoji[category] || '📦'} ${categoryLabel}
+        <div class="product-info">
+          <div class="pc-top">
+            <span class="product-category">${escapeHtml(categoryLabel)}</span>
+            ${condition ? `<span class="pc-condition">${conditionEmoji[condition] || ''} ${escapeHtml(tr(`condition_${condition}_text`, condition))}</span>` : ''}
           </div>
-          <h4 style="margin: 0 0 1rem 0; color: var(--fg); font-size: 1.25rem; font-weight: 700;">${escapeHtml(name)}</h4>
-          <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
-            ${condition ? `<span style="background: #ccfbf1; color: #115e59; padding: 0.375rem 0.75rem; border-radius: 6px; font-size: 0.8125rem; font-weight: 600;">${conditionEmoji[condition]} ${i18n.t(`condition_${condition}_text`)}</span>` : ''}
-            ${location ? `<span style="color: var(--muted); font-size: 0.875rem;">📍 ${escapeHtml(location)}</span>` : ''}
-            <span style="color: var(--muted); font-size: 0.875rem;">📦 ${stock} ${i18n.t('in_stock_label')}</span>
+          <h3 class="product-name">${escapeHtml(name)}</h3>
+          <div class="product-meta pc-meta">
+            ${locationText ? `<span>📍 ${escapeHtml(locationText)}</span>` : ''}
+            <span>📦 ${stock} ${escapeHtml(tr('in_stock_label', 'in stock'))}</span>
           </div>
-          <div style="padding: 1rem 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-bottom: 1rem;">
-            <div style="display: flex; align-items: baseline; gap: 0.25rem;">
-              <span style="font-size: 1rem; font-weight: 700; color: var(--muted);">€</span>
-              <span style="font-size: 2rem; font-weight: 900; color: var(--fg);">${parseFloat(price).toFixed(2)}</span>
-            </div>
-          </div>
-          <p style="margin: 0; color: var(--muted); font-size: 0.875rem; line-height: 1.6;">${escapeHtml(description.length > 150 ? description.substring(0, 150) + '...' : description)}</p>
-          <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);">
-            <button style="width: 100%; padding: 0.75rem; background: var(--gradient-primary); color: white; border: none; border-radius: 10px; font-weight: 700; font-size: 0.9375rem; cursor: not-allowed;" disabled>
-              🛒 Buy Now - €${parseFloat(price).toFixed(2)}
-            </button>
+          <p class="product-description">${escapeHtml(description.length > 150 ? description.substring(0, 150) + '…' : description)}</p>
+          <div class="product-footer">
+            <div class="product-price"><span class="price-currency">€</span><span class="price-amount">${priceText}</span></div>
+            <div class="product-actions"><button class="btn-buy-now" type="button" disabled>${escapeHtml(tr('buyNow', 'Buy now'))}</button></div>
           </div>
         </div>
       </div>

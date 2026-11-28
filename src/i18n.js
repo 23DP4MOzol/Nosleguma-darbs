@@ -2024,3 +2024,55 @@ Object.assign(i18n.strings.lv, {
   wallet_insufficient_balance: 'Bilancē nepietiek līdzekļu šai izmaksai.',
   wallet_amount_error: 'Ievadiet summu no €1,00 līdz €5 000,00.'
 });
+
+// Product popup redesign (2026-11-28)
+Object.assign(i18n.strings.en, {
+  pm_no_reviews: 'No reviews yet',
+  pm_reviews_count: 'reviews',
+  sell_preview_name: 'Product name',
+  sell_preview_category: 'Category',
+  sell_preview_description: 'Product description…',
+  stat_sales: 'Sales',
+  total_revenue_stat: 'Total revenue',
+  bio_placeholder: 'Tell others about yourself…',
+  username_placeholder: 'Your username',
+  support_title: 'Support',
+  support_not_taken: 'Not taken yet',
+  support_open_case: 'Open a case with support',
+  support_assigned_to: 'Assigned to',
+  support_admin: 'Admin support',
+  support_setup_required: 'Support setup required',
+  support_no_admin_yet: 'No admin has taken this case yet.',
+  support_in_progress_with: 'In progress with',
+  support_forwarded: 'The conversation was forwarded to support.',
+  support_reported: 'The message was reported to support.',
+  support_status_open: 'Open',
+  support_status_in_progress: 'In progress',
+  support_status_resolved: 'Resolved',
+  support_status_closed: 'Closed'
+});
+Object.assign(i18n.strings.lv, {
+  pm_no_reviews: 'Vēl nav atsauksmju',
+  pm_reviews_count: 'atsauksmes',
+  sell_preview_name: 'Produkta nosaukums',
+  sell_preview_category: 'Kategorija',
+  sell_preview_description: 'Produkta apraksts…',
+  stat_sales: 'Pārdotas',
+  total_revenue_stat: 'Kopējie ieņēmumi',
+  bio_placeholder: 'Pastāstiet citiem par sevi…',
+  username_placeholder: 'Jūsu lietotājvārds',
+  support_title: 'Atbalsts',
+  support_not_taken: 'Vēl nav pieņemts',
+  support_open_case: 'Atveriet pieteikumu atbalsta komandai',
+  support_assigned_to: 'Piešķirts:',
+  support_admin: 'Atbalsts',
+  support_setup_required: 'Atbalsts vēl nav iestatīts',
+  support_no_admin_yet: 'Neviens administrators vēl nav pieņēmis šo pieteikumu.',
+  support_in_progress_with: 'Apstrādā',
+  support_forwarded: 'Saruna pārsūtīta atbalsta komandai.',
+  support_reported: 'Ziņojums nosūtīts atbalsta komandai.',
+  support_status_open: 'Atvērts',
+  support_status_in_progress: 'Tiek apstrādāts',
+  support_status_resolved: 'Atrisināts',
+  support_status_closed: 'Slēgts'
+});

@@ -16,7 +16,7 @@ Last full check and update: **2026-11-28**.
 | Money and order actions (checkout, pay, confirm, cancel, status, renew, unreserve, admin balance change) | one function: `vendly_marketplace_action(action, payload, request_id)`. Signed-in users only; it checks every rule on the server |
 | Listings, chats, favourites, reviews, support | normal tables, protected by Row Level Security (RLS) |
 | Photos (listing images, avatars, chat attachments) | storage bucket `images` |
-| Top-up / withdraw / delete account | Supabase **Edge Functions** `create-topup-session`, `request-withdrawal`, `delete-account`. **Not deployed yet**, see section 4 |
+| Top-up / withdraw / delete account | Supabase **Edge Functions** `create-topup-session` and `request-withdrawal` are deployed in **test mode** (section 3.7). `delete-account` is not deployed yet |
 
 ## 2. Tables (row counts on 2026-11-28)
 
@@ -88,13 +88,36 @@ These older functions were callable by **anyone, even logged out**, straight fro
 The website does not use any of them; it uses `vendly_marketplace_action`. They were **not deleted**, but can no longer be called from the browser.
 All functions also got a fixed `search_path`, as the Supabase security advisor recommended.
 
+### 3.7 Listing fees and the test wallet (migration `20261128c_listing_fees_and_test_wallet.sql`)
+
+**Listing fees now cost real balance.**
+- Price: **€0.50 per month** of publication (1 month €0.50, 2 months €1.00, 3 months €1.50). The number of months is worked out from the listing's `valid_until`.
+- Trigger `vendly_charge_listing_fee` (BEFORE INSERT on `products`) takes the fee from the seller when a signed-in user publishes. If the balance is too low, publishing is refused with `INSUFFICIENT_BALANCE_LISTING_FEE` and nothing is created.
+- Renewing a listing (`vendly_marketplace_action('renew', …)`) charges the same way.
+- The money goes to the account in `platform_settings.fee_recipient_id`, currently **admin@example.com**. Both sides get a row in `user_transactions` (type `fee`): the seller sees "Listing fee (…)", the admin sees "Fee received from …".
+- To send fees to your real admin account later:
+  ```sql
+  UPDATE public.platform_settings
+  SET fee_recipient_id = (SELECT id FROM public.users WHERE email = 'your-real-admin@email');
+  ```
+- Function `vendly_collect_fee(payer, fee, description, reference)` does the actual transfer (locks both rows, so balances can't go wrong if two things happen at once).
+
+**Add funds / Withdraw: test mode.**
+- Edge Functions `create-topup-session` and `request-withdrawal` (code in `supabase/functions/`, shared logic in `_shared/wallet.ts`) check the user's login, validate the amount (more than €0, at most **€5000**, 2 decimals), and call the database function `vendly_wallet_test`.
+- `vendly_wallet_test` can only be called by the Edge Functions (service role), not from the browser. It is idempotent: the same `request_id` never adds money twice.
+- Top-up adds the money straight away (no real payment) and sends the user back to `balance.html?topup=success&amount=X`.
+- **Before going live:** replace the top-up part with a real payment provider (e.g. Stripe Checkout + webhook) and remove `vendly_wallet_test`.
+- Allowed website origins (CORS): `vendly.cc`, `www.vendly.cc`, `localhost:5173`, `localhost:4173`. Add new domains in `_shared/wallet.ts`.
+
+**Tested live on 2026-11-28:** top-up €5 (user1), 2-month listing (user1 −€1.00, admin +€1.00), €0 account blocked from publishing, escrow purchase (buyer paid → money held → both confirmed meetup → seller paid). The test listings and order were deleted afterwards.
+
 ## 4. Still to do (cannot be done from the database)
 
-1. **Edge Functions are missing.** The project has no code for `create-topup-session`, `request-withdrawal` or `delete-account`, so **Add funds, Withdraw and Delete account do not work**. They need to be written and deployed. Top-up needs a payment provider (e.g. Stripe) and its secret key saved as a Supabase secret.
-   Until then, an admin can change a balance in the admin panel ("Manual Admin Actions"), which goes through `vendly_marketplace_action`.
+1. **`delete-account` Edge Function is missing**, so "Delete account" in settings does not work yet. **Top-up is test mode only** (see 3.7): connect a real payment provider before real users pay.
+   An admin can also change a balance in the admin panel ("Manual Admin Actions").
 2. **Leaked password protection** is off. Turn it on in Supabase Dashboard → Authentication → Settings (checks passwords against known leaks).
 3. **Change the test passwords.** admin/user1/user2 all use `password123`.
-4. **Redeploy the website** so the code fixes from 2026-11-28 go live (listing fee import, checkout, orders page, theme/profile changes, filter pop-up).
+4. **Redeploy the website** so the code fixes from 2026-11-28 go live (listing fee import and labels, checkout, orders page, wallet messages, transaction history labels, theme/profile changes, filter pop-up). Until then the live orders page shows an error, because the old code asks for a `products.images` column that does not exist.
 
 ## 5. Security advisor notes that are expected
 
@@ -109,7 +132,7 @@ All functions also got a fixed `search_path`, as the Supabase security advisor r
 
 | Email | Role | Balance (2026-11-28) |
 |---|---|---|
-| admin@example.com | admin | €25.00 |
-| user1@example.com (John Doe) | user | €20.00 |
+| admin@example.com | admin (receives listing fees) | €27.00 |
+| user1@example.com (John Doe) | user | €23.00 |
 | user2@example.com (Jane Doe) | user | €100.00 |
 | ozola.inga@gmail.com (seaway) | user | €0.00 |
