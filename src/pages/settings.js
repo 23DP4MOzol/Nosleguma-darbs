@@ -825,8 +825,73 @@ document.getElementById('savePasswordBtn')?.addEventListener('click', async () =
 // ============================
 // Initialize Page
 // ============================
+// ============================
+// Activity: my listings, reviews received, sales history
+// ============================
+const isLv = () => (i18n.lang || document.documentElement.lang) === 'lv';
+const fmtMoney = (value) => '€' + Number(value || 0).toLocaleString(isLv() ? 'lv-LV' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const emptyState = (icon, key) => `<div class="st-empty"><span class="st-empty-icon">${icon}</span><span data-i18n="${key}">${escapeHtml(i18n.t(key))}</span></div>`;
+
+async function loadUserActivity() {
+  const user = await getCurrentUser().catch(() => null);
+  if (!user) return;
+  const [productsRes, reviewsRes, salesRes] = await Promise.all([
+    supabase.from('products').select('id, name, price, stock, image_url').eq('seller_id', user.id).order('created_at', { ascending: false }).limit(10),
+    supabase.from('reviews').select('rating, comment, created_at, users!buyer_id(username)').eq('seller_id', user.id).order('created_at', { ascending: false }).limit(20),
+    supabase.from('user_transactions').select('amount, created_at').eq('user_id', user.id).eq('transaction_type', 'sale').order('created_at', { ascending: false }).limit(10)
+  ]);
+
+  const productsEl = document.getElementById('userProducts');
+  if (productsEl) {
+    const products = productsRes.data || [];
+    productsEl.innerHTML = products.length ? products.map((product) => `
+      <div class="st-item">
+        <img class="st-item-img" src="${escapeHtml(safeMediaUrl(product.image_url, NO_IMAGE))}" alt="" loading="lazy" decoding="async">
+        <div class="st-item-body">
+          <h4 class="st-item-title">${escapeHtml(product.name || '')}</h4>
+          <div class="st-item-meta">${fmtMoney(product.price)} · ${Number(product.stock || 0)} ${isLv() ? 'noliktavā' : 'in stock'}</div>
+        </div>
+        <a class="st-btn st-btn--ghost st-btn--sm" href="index.html?product=${encodeURIComponent(product.id)}">${isLv() ? 'Skatīt' : 'View'}</a>
+        <a class="st-btn st-btn--ghost st-btn--sm" href="sell.html?edit=${encodeURIComponent(product.id)}">✏️ ${isLv() ? 'Rediģēt' : 'Edit'}</a>
+      </div>`).join('') : emptyState('📦', 'no_listings');
+  }
+
+  const reviews = reviewsRes.data || [];
+  const reviewsEl = document.getElementById('userReviews');
+  if (reviewsEl) {
+    reviewsEl.innerHTML = reviews.length ? reviews.slice(0, 5).map((review) => `
+      <div class="st-item st-item--stack">
+        <div class="st-item-top">
+          <strong>${escapeHtml(review.users?.username || (isLv() ? 'Lietotājs' : 'User'))}</strong>
+          <span class="st-rating">⭐ ${Number(review.rating || 0)}/5</span>
+          <span class="st-item-meta">${new Date(review.created_at).toLocaleDateString()}</span>
+        </div>
+        ${review.comment ? `<p class="st-item-text">${escapeHtml(review.comment)}</p>` : ''}
+      </div>`).join('') : emptyState('⭐', 'no_reviews');
+  }
+  const ratingEl = document.getElementById('userRating');
+  if (ratingEl && reviews.length) {
+    const avg = reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / reviews.length;
+    ratingEl.textContent = avg.toFixed(1);
+  }
+
+  const salesEl = document.getElementById('userSales');
+  if (salesEl) {
+    const sales = salesRes.data || [];
+    salesEl.innerHTML = sales.length ? sales.map((sale) => `
+      <div class="st-item">
+        <div class="st-item-body">
+          <div class="st-item-title">${fmtMoney(Math.abs(Number(sale.amount || 0)))}</div>
+          <div class="st-item-meta">${new Date(sale.created_at).toLocaleDateString()}</div>
+        </div>
+        <span class="st-pill">${isLv() ? 'Pārdots' : 'Sale'}</span>
+      </div>`).join('') : emptyState('💰', 'no_sales');
+  }
+}
+
 async function initializePage() {
   await loadUserProfile();
+  loadUserActivity().catch((error) => console.warn('Could not load activity', error));
 }
 
 // Run initialization

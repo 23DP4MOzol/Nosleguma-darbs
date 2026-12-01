@@ -372,7 +372,7 @@ function renderConversations(convs, supportSummary) {
     item.className = `chat-list-item${isSupport ? ' support-item' : ''}${isPinned ? ' pinned-item' : ''}`;
     item.dataset.threadKey = isSupport ? SUPPORT_THREAD_KEY : entry.id;
     item.innerHTML = `
-      <div class="chat-avatar avatar-circle-small${isSupport ? ' chat-avatar--support' : ''}">${isSupport ? '🛟' : escapeHtml((title || 'S').charAt(0).toUpperCase())}</div>
+      <div class="chat-avatar avatar-circle-small${isSupport ? ' chat-avatar--support' : ''}">${isSupport ? '🎧' : escapeHtml((title || 'S').charAt(0).toUpperCase())}</div>
       <div class="chat-preview">
         <div class="chat-name">${escapeHtml(title)}</div>
         ${subject ? `<div class="chat-subject">${escapeHtml(subject)}</div>` : ''}
@@ -561,7 +561,7 @@ function renderSupportIntake({ previousClosed = false } = {}) {
   chatMessages.innerHTML = `
     <div class="support-intake">
       <div class="support-intake-head">
-        <div class="support-intake-icon" aria-hidden="true">🛟</div>
+        <div class="support-intake-icon" aria-hidden="true">🎧</div>
         <div>
           <h3>${escapeHtml(L('Kā varam palīdzēt?', 'How can we help?'))}</h3>
           <p>${escapeHtml(L('Izvēlieties tēmu — tā jūsu jautājums ātrāk nonāks pie pareizā cilvēka.', 'Pick a topic so your question reaches the right person faster.'))}</p>

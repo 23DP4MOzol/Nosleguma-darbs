@@ -2649,21 +2649,18 @@ function initializeSettingsPage() {
 
        if (products && products.length > 0) {
          container.innerHTML = products.map(product => `
-           <div class="product-card-modern" style="margin:0; display:flex; align-items:center; gap:1rem; padding:1rem;">
-             <img src="${escapeHtml(safeMediaUrl(product.image_url, NO_IMAGE))}" alt="${escapeHtml(product.name)}" style="width:80px; height:60px; object-fit:cover; border-radius:8px;">
-             <div style="flex:1;">
-               <h4 style="margin:0 0 0.5rem 0; font-size:1rem;">${escapeHtml(product.name)}</h4>
-               <div style="font-size:0.875rem; color:var(--muted);">€${formatListingPrice(product.price)} • ${product.stock} in stock</div>
+           <div class="st-item">
+             <img class="st-item-img" src="${escapeHtml(safeMediaUrl(product.image_url, NO_IMAGE))}" alt="${escapeHtml(product.name)}" loading="lazy" decoding="async">
+             <div class="st-item-body">
+               <h4 class="st-item-title">${escapeHtml(product.name)}</h4>
+               <div class="st-item-meta">€${formatListingPrice(product.price)} · ${product.stock} ${i18n.lang === 'lv' ? 'noliktavā' : 'in stock'}</div>
              </div>
-             <button class="btn-edit-product" data-product-id="${product.id}" style="padding:0.5rem; background:#0d9488; color:white; border:none; border-radius:6px; cursor:pointer;">Edit</button>
+             <button class="btn-edit-product st-btn st-btn--ghost st-btn--sm" data-product-id="${product.id}" type="button">${i18n.lang === 'lv' ? 'Rediģēt' : 'Edit'}</button>
            </div>
          `).join('');
        } else {
          container.innerHTML = `
-           <div style="text-align: center; padding: 2rem; color: var(--muted);">
-             <div style="font-size: 2rem; margin-bottom: 0.5rem;">📦</div>
-             <span data-i18n="no_listings">No products listed yet</span>
-           </div>
+           <div class="st-empty"><span class="st-empty-icon">📦</span><span data-i18n="no_listings">${i18n.t('no_listings')}</span></div>
          `;
        }
      } catch (error) {
@@ -2686,21 +2683,18 @@ function initializeSettingsPage() {
 
        if (reviews && reviews.length > 0) {
          container.innerHTML = reviews.map(review => `
-           <div style="padding:1rem; background:var(--secondary); border-radius:8px; margin-bottom:1rem;">
-             <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
-               <span style="font-weight:600;">${escapeHtml(review.users?.username || 'Anonymous')}</span>
-               <span>⭐ ${review.rating}/5</span>
-               <span style="font-size:0.875rem; color:var(--muted);">${new Date(review.created_at).toLocaleDateString()}</span>
+           <div class="st-item st-item--stack">
+             <div class="st-item-top">
+               <strong>${escapeHtml(review.users?.username || 'Anonymous')}</strong>
+               <span class="st-rating">⭐ ${review.rating}/5</span>
+               <span class="st-item-meta">${new Date(review.created_at).toLocaleDateString()}</span>
              </div>
-             <p style="margin:0; font-size:0.875rem;">${escapeHtml(review.comment || 'No comment')}</p>
+             <p class="st-item-text">${escapeHtml(review.comment || '—')}</p>
            </div>
          `).join('');
        } else {
          container.innerHTML = `
-           <div style="text-align: center; padding: 2rem; color: var(--muted);">
-             <div style="font-size: 2rem; margin-bottom: 0.5rem;">⭐</div>
-             <span data-i18n="no_reviews">No reviews yet</span>
-           </div>
+           <div class="st-empty"><span class="st-empty-icon">⭐</span><span data-i18n="no_reviews">${i18n.t('no_reviews')}</span></div>
          `;
        }
      } catch (error) {
@@ -2724,22 +2718,17 @@ function initializeSettingsPage() {
 
        if (sales && sales.length > 0) {
          container.innerHTML = sales.map(sale => `
-           <div style="padding:1rem; background:var(--secondary); border-radius:8px; margin-bottom:1rem;">
-             <div style="display:flex; justify-content:space-between; align-items:center;">
-               <div>
-                 <div style="font-weight:600;">€${Math.abs(sale.amount).toFixed(2)}</div>
-                 <div style="font-size:0.875rem; color:var(--muted);">${new Date(sale.created_at).toLocaleDateString()}</div>
-               </div>
-               <div style="font-size:0.875rem; color:var(--muted);">Sale</div>
+           <div class="st-item">
+             <div class="st-item-body">
+               <div class="st-item-title">€${Math.abs(sale.amount).toFixed(2)}</div>
+               <div class="st-item-meta">${new Date(sale.created_at).toLocaleDateString()}</div>
              </div>
+             <span class="st-pill">${i18n.lang === 'lv' ? 'Pārdots' : 'Sale'}</span>
            </div>
          `).join('');
        } else {
          container.innerHTML = `
-           <div style="text-align: center; padding: 2rem; color: var(--muted);">
-             <div style="font-size: 2rem; margin-bottom: 0.5rem;">💰</div>
-             <span data-i18n="no_sales">No sales yet</span>
-           </div>
+           <div class="st-empty"><span class="st-empty-icon">💰</span><span data-i18n="no_sales">${i18n.t('no_sales')}</span></div>
          `;
        }
      } catch (error) {

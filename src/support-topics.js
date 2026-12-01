@@ -81,7 +81,7 @@ export const SUPPORT_TOPICS = [
 
 // Older cases use these values; keep their labels readable in the admin panel.
 const LEGACY = {
-  general_support: { icon: '🛟', en: 'General', lv: 'Vispārīgi' },
+  general_support: { icon: '🎧', en: 'General', lv: 'Vispārīgi' },
   conversation_report: { icon: '🚩', en: 'Reported chat', lv: 'Ziņots par sarunu' },
   message_report: { icon: '🚩', en: 'Reported message', lv: 'Ziņots par ziņu' }
 };
