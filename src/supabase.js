@@ -282,8 +282,7 @@ export async function listProduct(productData, userId) {
     }
 
     const price = parseFloat(productData.price);
-    // Listing fee ranges from €0.50 to €1.00 based on price
-    // Linear scale: €0-€100 = €0.50, €100+ = €1.00
+    // Listing fee: €0.50 per month of publication (1–3 months); enforced by a DB trigger
     const duration = Math.min(3, Math.max(1, parseInt(productData.duration, 10) || 1));
     const listingFee = getListingFeeForDuration(duration);
 
