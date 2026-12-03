@@ -831,7 +831,7 @@ async function placeOrder() {
     if (!location) { toast(t('co_err_meetup_location'), 'error'); return; }
     if (!dateVal) { toast(t('co_err_meetup_date'), 'error'); return; }
 
-    var meetupDatetime = timeVal ? (dateVal + 'T' + timeVal + ':00') : (dateVal + 'T12:00:00');
+    var meetupDatetime = new Date(dateVal + 'T' + (timeVal || '12:00') + ':00').toISOString();
     orderData.meetup_location = location;
     orderData.meetup_date = meetupDatetime;
     orderData.shipping_cost = 0;

@@ -1823,10 +1823,22 @@ async function initializeIndexPage() {
       ? `<span class="pm-chip pm-chip--ok">${product.stock} ${t('in_stock_label', 'in stock')}</span>`
       : `<span class="pm-chip pm-chip--bad">${t('out_of_stock_label', 'Out of stock')}</span>`;
 
+    const galleryUrls = Array.from(new Set([product.image_url, ...(Array.isArray(product.image_urls) ? product.image_urls : [])].filter(Boolean))).slice(0, 5);
+    if (!modalBody.dataset.pmThumbs) {
+      modalBody.dataset.pmThumbs = '1';
+      modalBody.addEventListener('click', (e) => {
+        const t = e.target.closest('.pm-thumb');
+        if (!t) return;
+        const main = modalBody.querySelector('.pm-image');
+        if (main) main.src = t.dataset.src;
+        modalBody.querySelectorAll('.pm-thumb').forEach((x) => x.classList.toggle('is-active', x === t));
+      });
+    }
     modalBody.innerHTML = `
       <div class="pm">
         <div class="pm-media">
           <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(product.name)}" class="pm-image" decoding="async">
+          ${galleryUrls.length > 1 ? `<div class="pm-thumbs" role="group" aria-label="Photos">${galleryUrls.map((u, i) => `<button type="button" class="pm-thumb${i === 0 ? ' is-active' : ''}" data-src="${escapeHtml(u)}" aria-label="Photo ${i + 1}"><img src="${escapeHtml(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
         </div>
 
         <div class="pm-info">
@@ -1939,6 +1951,15 @@ async function initializeIndexPage() {
     const overlay = document.getElementById('modalOverlay');
     if (closeBtn) closeBtn.onclick = closeModal;
     if (overlay) overlay.onclick = closeModal;
+    if (!modal.dataset.escBound) {
+      modal.dataset.escBound = '1';
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && modal.style.display !== 'none' && getComputedStyle(modal).display !== 'none') {
+          modal.style.display = 'none';
+          document.body.style.overflow = 'auto'; document.documentElement.style.overflow = '';
+        }
+      });
+    }
     
     // Action button handlers
     const chatBtn = document.getElementById('chatSellerBtn');

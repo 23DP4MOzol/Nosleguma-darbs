@@ -66,6 +66,7 @@ export async function showProductModal(product) {
   
   const conditionText = product.condition ? product.condition.replace('_', ' ') : '';
   const imageUrl = product.image_url || NO_IMAGE;
+  const galleryUrls = Array.from(new Set([product.image_url, ...(Array.isArray(product.image_urls) ? product.image_urls : [])].filter(Boolean))).slice(0, 5);
   const price = formatListingPrice(product.price);
   const { description: cleanDescription, attrs } = parseProductAttrs(product.description || '');
   const categoryLabel = getCategoryDisplayName(product.category, i18n.lang);
@@ -85,10 +86,21 @@ export async function showProductModal(product) {
     ? `★ ${sellerRating} (${sellerReviews} ${t('pm_reviews_count', 'reviews')})`
     : t('pm_no_reviews', 'No reviews yet');
 
+  if (!modalBody.dataset.pmThumbs) {
+    modalBody.dataset.pmThumbs = '1';
+    modalBody.addEventListener('click', (e) => {
+      const t = e.target.closest('.pm-thumb');
+      if (!t) return;
+      const main = modalBody.querySelector('.pm-image');
+      if (main) main.src = t.dataset.src;
+      modalBody.querySelectorAll('.pm-thumb').forEach((x) => x.classList.toggle('is-active', x === t));
+    });
+  }
   modalBody.innerHTML = `
     <div class="pm">
       <div class="pm-media">
         <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(product.name)}" class="pm-image">
+        ${galleryUrls.length > 1 ? `<div class="pm-thumbs" role="group" aria-label="Photos">${galleryUrls.map((u, i) => `<button type="button" class="pm-thumb${i === 0 ? ' is-active' : ''}" data-src="${escapeHtml(u)}" aria-label="Photo ${i + 1}"><img src="${escapeHtml(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
       </div>
 
       <div class="pm-info">

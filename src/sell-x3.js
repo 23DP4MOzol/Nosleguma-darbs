@@ -204,11 +204,19 @@ export function initSellX3() {
 
   // photo drop zone text
   const file = $('productImageFileInput'); const sub = $('x3sDropSub');
-  file?.addEventListener('change', () => {
-    if (!sub) return;
-    const n = file.files?.length || 0;
-    sub.textContent = n ? `${n} ${tr('x3s_files_chosen', 'attēli izvēlēti')}` : tr('x3s_drop_sub', 'Līdz 5 attēliem · JPG vai PNG · pirmais būs galvenais');
-  });
+  const strip = document.createElement('div');
+  strip.className = 'x3s-thumbs';
+  $('x3sDrop')?.after(strip);
+  const renderThumbs = () => {
+    let urls = [];
+    try { urls = JSON.parse(file?.dataset.imageUrls || '[]'); } catch {}
+    strip.innerHTML = urls.map((u, i) => `<span class="x3s-thumb"><img src="${u}" alt="">${i === 0 ? `<em>${escapeHtml(tr('x3s_cover', 'Cover'))}</em>` : ''}</span>`).join('');
+    if (sub) {
+      const n = urls.length;
+      sub.textContent = n ? `${n} / 5 ${tr('x3s_files_chosen', 'attēli izvēlēti')}` : tr('x3s_drop_sub', 'Līdz 5 attēliem · JPG vai PNG · pirmais būs galvenais');
+    }
+  };
+  file?.addEventListener('vendly:photos-changed', renderThumbs);
 
   // language / category option rebuilds done by sell.js
   const rebuild = () => setTimeout(renderAll, 0);

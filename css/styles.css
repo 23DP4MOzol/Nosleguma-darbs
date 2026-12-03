@@ -8488,3 +8488,11 @@ body.x3-page .x3s-layout .form-input, body.x3-page .x3s-layout .form-select, bod
   .x3s-cards3, .x3s-sizes { grid-template-columns: 1fr; }
   .x3s-extra-grid, .x3s-two { grid-template-columns: 1fr; }
 }
+.x3s-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.x3s-thumb { position: relative; width: 72px; height: 72px; border-radius: 14px; overflow: hidden; border: 1.5px solid var(--x-border, #dde6e5); }
+.x3s-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.x3s-thumb em { position: absolute; left: 4px; bottom: 4px; font-style: normal; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: var(--x-acc, #0f766e); color: var(--x-acc-ink, #fff); }
+.pm-thumbs { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2; display: flex; gap: 8px; flex-wrap: wrap; padding: 8px; border-radius: 16px; background: rgba(0,0,0,.35); backdrop-filter: blur(6px); }
+.pm-thumb { width: 56px; height: 56px; padding: 0; border-radius: 12px; overflow: hidden; border: 2px solid transparent; background: none; cursor: pointer; }
+.pm-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pm-thumb.is-active { border-color: var(--x-acc, #0f766e); }

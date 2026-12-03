@@ -17,6 +17,7 @@ let editingProductId = null;
 let editingProduct = null;
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png'];
+const MAX_PHOTOS = 5;
 
 const SELL_CATEGORY_OPTIONS = [
   { value: 'Electronics', key: 'electronics', emoji: '📱' },
@@ -96,6 +97,10 @@ function readFilesAsDataUrls(files) {
 async function getValidImageDataUrls(fileInput) {
   const files = Array.from(fileInput?.files || []);
   if (!files.length) return [];
+
+  if (files.length > MAX_PHOTOS) {
+    throw new Error(i18n.t('x3s_max_photos') || `Max ${MAX_PHOTOS} photos`);
+  }
 
   if (files.some((file) => !ALLOWED_IMAGE_TYPES.includes(file.type))) {
     throw new Error(i18n.t('image_type_invalid'));
@@ -247,11 +252,13 @@ document.addEventListener('DOMContentLoaded', async () => {
           productImageFileInput.dataset.previewUrl = imageDataUrls[0];
           productImageFileInput.dataset.imageUrls = JSON.stringify(imageDataUrls);
         }
+        productImageFileInput.dispatchEvent(new CustomEvent('vendly:photos-changed', { bubbles: true }));
       } catch (error) {
         await showInfoModal(error.message || i18n.t('image_upload_failed'), i18n.t('admin_error') || 'Error');
         productImageFileInput.value = '';
         delete productImageFileInput.dataset.previewUrl;
         delete productImageFileInput.dataset.imageUrls;
+        productImageFileInput.dispatchEvent(new CustomEvent('vendly:photos-changed', { bubbles: true }));
         updatePreview();
         return;
       }
@@ -285,9 +292,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         cropper.destroy();
         cropper = null;
       }
-      productImageFileInput.value = '';
-      delete productImageFileInput.dataset.previewUrl;
-      delete productImageFileInput.dataset.imageUrls;
+      // Skip cropping: keep the selected photos as they are
       updatePreview();
     });
   }
@@ -301,7 +306,11 @@ document.addEventListener('DOMContentLoaded', async () => {
           height: 800
         });
         productImageFileInput.dataset.previewUrl = canvas.toDataURL(productImageFileInput.files[0].type || 'image/jpeg');
-        productImageFileInput.dataset.imageUrls = JSON.stringify([productImageFileInput.dataset.previewUrl]);
+        let all = [];
+        try { all = JSON.parse(productImageFileInput.dataset.imageUrls || '[]'); } catch {}
+        all[0] = productImageFileInput.dataset.previewUrl;
+        productImageFileInput.dataset.imageUrls = JSON.stringify(all);
+        productImageFileInput.dispatchEvent(new CustomEvent('vendly:photos-changed', { bubbles: true }));
         cropperModal.style.display = 'none';
         cropper.destroy();
         cropper = null;
@@ -556,6 +565,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       } catch (e) {}
 
       let imageUrl = null;
+      let imageUrls = [];
 
       // Check if file upload is selected
       const fileRadio = document.querySelector('input[name="imageType"][value="file"]');
@@ -563,11 +573,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         const fileInput = document.getElementById('productImageFileInput');
         if (fileInput && fileInput.files[0]) {
           const images = await getValidImageDataUrls(fileInput);
-          const original = fileInput.files[0];
-          const preview = fileInput.dataset.previewUrl || images[0];
-          const cropped = new File([await (await fetch(preview)).blob()], original.name, {type:original.type});
+          let ready = images;
+          try { const saved = JSON.parse(fileInput.dataset.imageUrls || '[]'); if (saved.length === images.length) ready = saved; } catch {}
           const {uploadImage}=await import('../supabase.js');
-          imageUrl = await uploadImage(cropped,user.id,'products');
+          imageUrls = [];
+          for (let i = 0; i < ready.length; i++) {
+            const original = fileInput.files[i];
+            const blob = await (await fetch(ready[i])).blob();
+            imageUrls.push(await uploadImage(new File([blob], original.name, {type: original.type}), user.id, 'products'));
+          }
+          imageUrl = imageUrls[0];
         }
       } else {
         // URL input
@@ -581,6 +596,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         duration: parseInt(document.getElementById('productDurationInput').value, 10),
         description: document.getElementById('productDescriptionInput').value,
         image_url: imageUrl,
+        image_urls: imageUrls,
         stock: parseInt(document.getElementById('productStockInput').value),
         condition: document.getElementById('productConditionInput').value,
         location: document.getElementById('productLocationInput').value,

@@ -296,6 +296,7 @@ export async function listProduct(productData, userId) {
       condition: productData.condition.toLowerCase(),
       location: productData.location || '',
       image_url: productData.image_url || '',
+      image_urls: Array.isArray(productData.image_urls) ? productData.image_urls.slice(0, 5) : [],
       stock: productData.stock === undefined ? 1 : Number(productData.stock),
       listing_fee: listingFee,
         valid_until: new Date(Date.now() + (duration * 30 * 24 * 60 * 60 * 1000)).toISOString(),
@@ -1123,6 +1124,7 @@ export async function updateProduct(productId, userId, productData) {
     if (productData.condition !== undefined) updateData.condition = productData.condition.toLowerCase();
     if (productData.location !== undefined) updateData.location = productData.location;
     if (productData.image_url !== undefined) updateData.image_url = productData.image_url;
+    if (Array.isArray(productData.image_urls) && productData.image_urls.length) updateData.image_urls = productData.image_urls.slice(0, 5);
     if (productData.stock !== undefined) updateData.stock = parseInt(productData.stock);
     if (productData.brand !== undefined) updateData.brand = productData.brand;
     if (productData.color !== undefined) updateData.color = productData.color;
