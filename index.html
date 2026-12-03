@@ -34,9 +34,9 @@ setTimeout(window.vendlyReady,8000);})();
   <link rel="stylesheet" href="./css/styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 </head>
-<body>
+<body class="home-x3">
 
 <!-- NAVBAR -->
 <nav class="navbar">
@@ -98,43 +98,46 @@ setTimeout(window.vendlyReady,8000);})();
 </nav>
 
 <!-- HERO SECTION -->
-<section class="hero-modern">
-  <div class="hero-gradient"></div>
-  <div class="hero-content">
-    <div class="hero-badge">🌟 <span data-i18n="featuredMarketplace">Featured Vendly</span></div>
-    <h1 class="hero-title gradient-text" data-i18n="hero_title">Discover Unique Items</h1>
-    <p class="hero-subtitle" data-i18n="hero_subtitle">Buy and sell with confidence. Explore thousands of products.</p>
-    <div class="hero-actions">
-      <button class="btn-hero-primary" data-i18n="btn_start">Start Shopping</button>
-      <button class="btn-hero-secondary" data-i18n="btn_learn">Learn More</button>
+<header class="x3-hero" id="top">
+  <div class="x3-wrap">
+    <div class="x3-mast"><span id="x3Season">ZIEMAS NUMURS</span><span id="x3Issue">NR. 49</span><span>EE · LV · LT</span></div>
+    <div class="x3-hero-row">
+      <div class="x3-hero-text">
+        <h1 class="x3-big" data-i18n="x3_hero_title">Atrodi</h1>
+        <p class="x3-hero-sub" data-i18n="x3_hero_sub">tuvāk, nekā domā</p>
+        <form class="x3-search" id="x3Search" role="search">
+          <span class="x3-search-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg></span>
+          <input type="search" id="x3SearchInput" data-i18n-placeholder="x3_search_ph" placeholder="Ko tu meklē? piem., iPhone, velosipēds, dīvāns" data-i18n-aria-label="x3_search_aria" aria-label="Meklēt sludinājumus">
+          <button type="submit" data-i18n="x3_search_btn">Meklēt</button>
+        </form>
+      </div>
+      <div class="x3-fan" id="x3Fan" aria-label="Jaunākie sludinājumi"></div>
     </div>
-    <div class="hero-stats">
-      <div class="stat-item">
-        <div class="stat-value" id="statsProducts">0</div>
-        <div class="stat-label" data-i18n="products">Products</div>
-      </div>
-      <div class="stat-divider"></div>
-      <div class="stat-item">
-        <div class="stat-value" id="statsSellers">0</div>
-        <div class="stat-label" data-i18n="sellers">Sellers</div>
-      </div>
-      <div class="stat-divider"></div>
-      <div class="stat-item">
-        <div class="stat-value" id="statsUsers">0</div>
-        <div class="stat-label" data-i18n="users">Users</div>
-      </div>
-    </div>
+  </div>
+</header>
+
+<section class="x3-wrap x3-budget" id="budzets" aria-labelledby="x3BudgetTitle">
+  <strong class="x3-budget-title" id="x3BudgetTitle" data-i18n="x3_budget_title">Pārlūko pēc budžeta</strong>
+  <div class="x3-budget-grid">
+    <button type="button" class="x3-budget-item" data-min="" data-max="10" aria-pressed="false"><span class="x3-tile x3-tile--t1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></span><span class="x3-budget-text"><strong data-i18n="x3_b1">Līdz € 10</strong><small data-i18n="x3_b1d">Grāmatas, sīkumi</small></span></button>
+    <button type="button" class="x3-budget-item" data-min="10" data-max="50" aria-pressed="false"><span class="x3-tile x3-tile--t2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3l-5 3 2 4 3-1v12h8V9l3 1 2-4-5-3a4 4 0 0 1-8 0z"/></svg></span><span class="x3-budget-text"><strong data-i18n="x3_b2">€ 10–50</strong><small data-i18n="x3_b2d">Apģērbs, sports</small></span></button>
+    <button type="button" class="x3-budget-item" data-min="50" data-max="200" aria-pressed="false"><span class="x3-tile x3-tile--t4"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg></span><span class="x3-budget-text"><strong data-i18n="x3_b3">€ 50–200</strong><small data-i18n="x3_b3d">Mēbeles, tehnika</small></span></button>
+    <button type="button" class="x3-budget-item" data-min="200" data-max="" aria-pressed="false"><span class="x3-tile x3-tile--t5"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2"/></svg></span><span class="x3-budget-text"><strong data-i18n="x3_b4">Virs € 200</strong><small data-i18n="x3_b4d">Telefoni, velo</small></span></button>
   </div>
 </section>
 
+<section class="x3-wrap x3-map-section" id="karte" aria-label="Karte">
+  <div class="x3-map" id="x3Map"></div>
+</section>
+
 <!-- MAIN CONTAINER -->
-<main class="main-container">
+<main class="main-container x3-main" id="listings">
 
   <!-- Popular Products Section -->
-  <div class="section-header">
+  <div class="section-header x3-list-head">
     <div>
-      <h2 class="section-title" data-i18n="popularProducts">Popular Products</h2>
-      <p class="section-subtitle" data-i18n="topTrending">Top trending items on the marketplace</p>
+      <h2 class="section-title x3-h2" data-i18n="x3_latest_title">Jaunākie visā Baltijā</h2>
+      <p class="section-subtitle" data-i18n="x3_latest_sub">Svaigi sludinājumi no Igaunijas, Latvijas un Lietuvas.</p>
     </div>
     <div class="filter-tabs">
       <button class="filter-tab active" data-category="all" data-i18n="all">All</button>
@@ -234,15 +237,34 @@ setTimeout(window.vendlyReady,8000);})();
           </label>
           <select id="locationFilter">
             <option value="" data-i18n="filter_all_locations">All Locations</option>
-            <option value="riga" data-i18n="location_riga">🏛️ Riga</option>
-            <option value="daugavpils" data-i18n="location_daugavpils">🏭 Daugavpils</option>
-            <option value="liepaja" data-i18n="location_liepaja">⚓ Liepaja</option>
-            <option value="jelgava" data-i18n="location_jelgava">🌾 Jelgava</option>
-            <option value="jurmala" data-i18n="location_jurmala">🏖️ Jurmala</option>
-            <option value="ventspils" data-i18n="location_ventspils">🚢 Ventspils</option>
-            <option value="rezekne" data-i18n="location_rezekne">🏰 Rezekne</option>
-            <option value="valmiera" data-i18n="location_valmiera">🌲 Valmiera</option>
-            <option value="other" data-i18n="location_other">🌍 Other</option>
+            <option value="country:lv" data-i18n="country_all_lv">Visa Latvija</option>
+            <option value="country:ee" data-i18n="country_all_ee">Visa Igaunija</option>
+            <option value="country:lt" data-i18n="country_all_lt">Visa Lietuva</option>
+            <optgroup label="Latvija" data-i18n-label="country_lv">
+              <option value="riga" data-i18n="location_riga">Riga</option>
+              <option value="daugavpils" data-i18n="location_daugavpils">Daugavpils</option>
+              <option value="liepaja" data-i18n="location_liepaja">Liepaja</option>
+              <option value="jelgava" data-i18n="location_jelgava">Jelgava</option>
+              <option value="jurmala" data-i18n="location_jurmala">Jurmala</option>
+              <option value="ventspils" data-i18n="location_ventspils">Ventspils</option>
+              <option value="rezekne" data-i18n="location_rezekne">Rezekne</option>
+              <option value="valmiera" data-i18n="location_valmiera">Valmiera</option>
+            </optgroup>
+            <optgroup label="Igaunija" data-i18n-label="country_ee">
+              <option value="tallinn" data-i18n="location_tallinn">Tallinn</option>
+              <option value="tartu" data-i18n="location_tartu">Tartu</option>
+              <option value="parnu" data-i18n="location_parnu">Pärnu</option>
+              <option value="narva" data-i18n="location_narva">Narva</option>
+              <option value="kuressaare" data-i18n="location_kuressaare">Kuressaare</option>
+            </optgroup>
+            <optgroup label="Lietuva" data-i18n-label="country_lt">
+              <option value="vilnius" data-i18n="location_vilnius">Vilnius</option>
+              <option value="kaunas" data-i18n="location_kaunas">Kaunas</option>
+              <option value="klaipeda" data-i18n="location_klaipeda">Klaipėda</option>
+              <option value="siauliai" data-i18n="location_siauliai">Šiauliai</option>
+              <option value="panevezys" data-i18n="location_panevezys">Panevėžys</option>
+            </optgroup>
+            <option value="other" data-i18n="location_other">Other</option>
           </select>
         </div>
 
@@ -378,30 +400,49 @@ setTimeout(window.vendlyReady,8000);})();
     </div>
   </div>
 
-  <!-- Features Section -->
-  <div class="section-header-centered">
-    <h2 class="section-title" data-i18n="why_choose">Why Choose Us?</h2>
-    <p class="section-subtitle" data-i18n="marketplace_experience">Our marketplace offers the best experience for buyers and sellers.</p>
-  </div>
-  <div class="features-section">
-    <div class="feature-card">
-      <div class="feature-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div>
-      <h3 class="feature-title" data-i18n="secure_msg">Secure Messaging</h3>
-      <p class="feature-description" data-i18n="msg_desc">Chat with sellers directly with privacy guaranteed.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 14.5h2"/></svg></div>
-      <h3 class="feature-title" data-i18n="balance_feature">Balance Management</h3>
-      <p class="feature-description" data-i18n="balance_desc">Add funds and manage your balance easily for instant purchases.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7z"/></svg></div>
-      <h3 class="feature-title" data-i18n="fast_tx">Fast Transactions</h3>
-      <p class="feature-description" data-i18n="tx_desc">Reserve or buy products quickly without unnecessary delays.</p>
-    </div>
-  </div>
-
 </main>
+<section class="x3-why" id="kapec">
+  <div class="x3-wrap x3-why-inner">
+    <div class="x3-why-head">
+      <h2 class="x3-display"><span data-i18n="x3_why_title1">Kāpēc izvēlēties</span><br><span class="x3-mint" data-i18n="x3_why_title2">Vendly?</span></h2>
+      <p data-i18n="x3_why_sub">Mēs veidojam tirgus vietu, kur pirkt no kaimiņa ir tikpat droši kā veikalā.</p>
+    </div>
+    <div class="x3-why-grid">
+      <div class="x3-why-card"><span class="x3-why-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#042f2b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2c3 3 4 6.5 4 10s-1 7-4 10c-3-3-4-6.5-4-10s1-7 4-10z"/></svg></span><strong data-i18n="x3_w1">Visa Baltija vienuviet</strong><span data-i18n="x3_w1d">Pērc un pārdod Igaunijā, Latvijā un Lietuvā — ar vienu kontu.</span></div>
+      <div class="x3-why-card"><span class="x3-why-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#042f2b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg></span><strong data-i18n="x3_w2">Nauda drošībā</strong><span data-i18n="x3_w2d">Pārdevējs saņem naudu tikai tad, kad tu apstiprini, ka prece saņemta.</span></div>
+      <div class="x3-why-card"><span class="x3-why-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#042f2b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><strong data-i18n="x3_w3">Čats bez telefona numura</strong><span data-i18n="x3_w3d">Jautā, kaulējies un vienojies, nedodot savu numuru svešiniekiem.</span></div>
+      <div class="x3-why-card"><span class="x3-why-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#042f2b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/></svg></span><strong data-i18n="x3_w4">Piegāde uz pakomātu</strong><span data-i18n="x3_w4d">Omniva, DPD, Venipak un Latvijas Pasts — izvēlies ērtāko.</span></div>
+      <div class="x3-why-card"><span class="x3-why-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#042f2b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13v4a2 2 0 0 0 2 2h2v-6H4"/></svg></span><strong data-i18n="x3_w5">Atbalsts, kas palīdz</strong><span data-i18n="x3_w5d">Izvēlies problēmas tēmu, un mūsu komanda redzēs to uzreiz.</span></div>
+      <div class="x3-why-card"><span class="x3-why-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#042f2b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><strong data-i18n="x3_w6">Ievietošana bez maksas</strong><span data-i18n="x3_w6d">Pievieno bildi, cenu un aprakstu — sludinājums ir gatavs.</span></div>
+    </div>
+    <div class="x3-why-actions">
+      <a href="sell.html" class="x3-btn-mint"><span data-i18n="x3_start_selling">Sākt pārdot</span> <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#042f2b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a href="#listings" class="x3-btn-outline" data-i18n="x3_see_listings">Skatīt sludinājumus</a>
+    </div>
+  </div>
+</section>
+
+<section class="x3-wrap x3-faq" id="faq">
+  <div class="x3-faq-head">
+    <h2 class="x3-display x3-display--sm"><span data-i18n="x3_faq_title1">Biežāk uzdotie</span><br><span class="x3-acc" data-i18n="x3_faq_title2">jautājumi</span></h2>
+    <p data-i18n="x3_faq_sub">Īsas atbildes uz to, ko cilvēki jautā visbiežāk.</p>
+  </div>
+  <div class="x3-faq-grid">
+    <details class="x3-faq-item" open><summary><span data-i18n="x3_q1">Cik maksā ievietot sludinājumu?</span><span class="x3-faq-plus"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></summary><p data-i18n="x3_a1">Sludinājuma ievietošana ir bez maksas. Pievieno bildes, cenu un aprakstu — un pircēji var tev rakstīt uzreiz.</p></details>
+    <details class="x3-faq-item"><summary><span data-i18n="x3_q2">Kā tiek aizsargāta mana nauda?</span><span class="x3-faq-plus"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></summary><p data-i18n="x3_a2">Pērkot caur Vendly, nauda tiek turēta drošībā un pārdevējam izmaksāta tikai pēc tam, kad apstiprini, ka prece saņemta.</p></details>
+    <details class="x3-faq-item"><summary><span data-i18n="x3_q3">Vai varu pirkt no citas Baltijas valsts?</span><span class="x3-faq-plus"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></summary><p data-i18n="x3_a3">Jā. Pārdevējs var nosūtīt preci uz pakomātu tavā valstī — izvēlies piegādes veidu pirkuma laikā.</p></details>
+    <details class="x3-faq-item"><summary><span data-i18n="x3_q4">Kā sazināties ar pārdevēju?</span><span class="x3-faq-plus"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></summary><p data-i18n="x3_a4">Spied „Čatot” pie sludinājuma. Sarakste notiek Vendly čatā — telefona numurs nav jādod.</p></details>
+    <details class="x3-faq-item"><summary><span data-i18n="x3_q5">Kādi piegādes veidi ir pieejami?</span><span class="x3-faq-plus"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></summary><p data-i18n="x3_a5">Omniva, DPD, Venipak un Latvijas Pasts pakomāti. Piegādes cenu redzēsi pirms apmaksas.</p></details>
+    <details class="x3-faq-item"><summary><span data-i18n="x3_q6">Ko darīt, ja prece neatbilst aprakstam?</span><span class="x3-faq-plus"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></summary><p data-i18n="x3_a6">Neapstiprini saņemšanu un raksti atbalstam, izvēloties tēmu „Pasūtījums vai piegāde” — mēs palīdzēsim atrisināt strīdu.</p></details>
+    <details class="x3-faq-item"><summary><span data-i18n="x3_q7">Kādās valodās var lietot Vendly?</span><span class="x3-faq-plus"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></summary><p data-i18n="x3_a7">Pašlaik latviski un angliski. Igauņu un lietuviešu valoda — drīzumā.</p></details>
+    <details class="x3-faq-item"><summary><span data-i18n="x3_q8">Vai varēšu mainīt preces, nevis pirkt?</span><span class="x3-faq-plus"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></summary><p data-i18n="x3_a8">Preču maiņa ir drīzumā: varēsi piedāvāt savu lietu apmaiņā, ar piemaksu vai bez.</p></details>
+  </div>
+  <div class="x3-faq-help">
+    <span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13v4a2 2 0 0 0 2 2h2v-6H4"/></svg><span data-i18n="x3_faq_help">Neatradi atbildi?</span></span>
+    <a href="chat.html?support=1" class="x3-btn-acc"><span data-i18n="x3_faq_contact">Rakstīt atbalstam</span> <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+</section>
+
 
 <style>
 /* Product Modal Styles */
@@ -702,57 +743,47 @@ setTimeout(window.vendlyReady,8000);})();
 <!-- main.js imports navbar.js; avoid duplicate module script to prevent race conditions -->
 <script type="module" src="./src/main.js"></script>
 
-<!-- SITE FOOTER — placed at the very bottom of the page -->
-<footer class="site-footer">
-  <div class="footer-container">
-    <div class="footer-col">
-      <a href="index.html" class="footer-logo">VENDLY</a>
-      <p class="footer-desc" data-i18n="footer_desc">Buy and sell with confidence — local marketplace for unique items.</p>
+<!-- SITE FOOTER (X3) -->
+<section class="x3-wordmark-wrap" aria-hidden="true"><span class="x3-wordmark">Vendly</span></section>
+<footer class="site-footer x3-footer">
+  <div class="x3-wrap x3-footer-inner">
+    <div class="x3-footer-top">
+      <div class="x3-footer-brand">
+        <a href="index.html" class="x3-footer-logo"><span class="x3-logo-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#042f2b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 10.5a1 1 0 0 0 1 .8h8.7a1 1 0 0 0 1-.8L20 8H6.2M9 19.5h.01M17 19.5h.01"/></svg></span>VENDLY</a>
+        <p data-i18n="x3_footer_desc">Tirgus vieta Igaunijai, Latvijai un Lietuvai. Pērc, pārdod un drīzumā — mainies.</p>
+        <select class="js-lang-select x3-footer-lang" aria-label="Valoda / Language">
+          <option value="lv">LV</option>
+          <option value="en">EN</option>
+          <option value="et" disabled>EE · drīzumā</option>
+          <option value="lt" disabled>LT · drīzumā</option>
+        </select>
+      </div>
+      <nav class="x3-footer-col" aria-label="Pirkt">
+        <strong data-i18n="x3_f_buy">Pirkt</strong>
+        <a href="index.html#listings" data-i18n="x3_f_all">Visi sludinājumi</a>
+        <a href="index.html#karte" data-i18n="x3_f_map">Karte</a>
+        <a href="index.html#budzets" data-i18n="x3_f_budget">Pēc budžeta</a>
+        <a href="orders.html" data-i18n="x3_f_orders">Mani pasūtījumi</a>
+      </nav>
+      <nav class="x3-footer-col" aria-label="Pārdot">
+        <strong data-i18n="x3_f_sell">Pārdot</strong>
+        <a href="sell.html" data-i18n="x3_f_post">Ievietot sludinājumu</a>
+        <a href="balance.html" data-i18n="x3_f_balance">Bilance</a>
+        <a href="settings.html" data-i18n="x3_f_settings">Iestatījumi</a>
+        <a href="admin.html" id="footerAdmin" style="display:none;" data-i18n="footer_admin">Admin</a>
+      </nav>
+      <nav class="x3-footer-col" aria-label="Atbalsts">
+        <strong data-i18n="x3_f_help">Atbalsts</strong>
+        <a href="index.html#faq" data-i18n="x3_f_faq">Biežāk uzdotie jautājumi</a>
+        <a href="chat.html?support=1" data-i18n="x3_f_support">Rakstīt atbalstam</a>
+        <a href="terms-lv.html" data-i18n="footer_terms_lv">Noteikumi (LV)</a>
+        <a href="terms.html" data-i18n="footer_terms_en">Terms (EN)</a>
+      </nav>
     </div>
-
-    <div class="footer-col">
-      <h4 data-i18n="footer_pages">Pages</h4>
-      <ul>
-        <li><a href="index.html" data-i18n="footer_home">Home</a></li>
-        <li><a href="balance.html" data-i18n="footer_balance">Balance</a></li>
-        <li><a href="orders.html" data-i18n="footer_orders">Orders</a></li>
-        <li><a href="product.html" data-i18n="footer_product">Product</a></li>
-        <li><a href="sell.html" data-i18n="footer_sell">Sell</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h4 data-i18n="footer_community">Community</h4>
-      <ul>
-        <li><a href="chat.html" data-i18n="footer_chat">Chat</a></li>
-        <li><a href="admin.html" id="footerAdmin" style="display:none;" data-i18n="footer_admin">Admin</a></li>
-        <li><a href="register.html" data-i18n="footer_register">Register</a></li>
-        <li><a href="login.html" data-i18n="footer_login">Login</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h4 data-i18n="footer_support">Support</h4>
-      <ul>
-        <li><a href="settings.html" data-i18n="footer_settings">Settings</a></li>
-        <li><a href="terms.html" data-i18n="footer_terms_en">Terms (EN)</a></li>
-        <li><a href="terms-lv.html" data-i18n="footer_terms_lv">Noteikumi (LV)</a></li>
-        <li><a href="resend-verification.html" data-i18n="footer_resend">Resend verification</a></li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-bottom">
-    <div class="footer-copy">© <span id="footerYear"></span> Vendly. <span data-i18n="footer_rights">All rights reserved.</span></div>
-    <div class="footer-social">
-      <a href="#" aria-label="Twitter" data-i18n="social_twitter">Twitter</a>
-      <a href="#" aria-label="Facebook" data-i18n="social_facebook">Facebook</a>
-      <a href="#" aria-label="Instagram" data-i18n="social_instagram">Instagram</a>
-    </div>
+    <div class="x3-footer-bottom"><span>© <span class="js-year">2026</span> Vendly · EE · LV · LT</span><span>vendly.cc</span></div>
   </div>
 </footer>
 <script>
-  try { document.getElementById('footerYear').textContent = new Date().getFullYear(); } catch(e){}
   // "Papildu filtri" opens the filters as a popup panel; outside click, Escape or Apply closes it.
   (function(){
     var box = document.getElementById('browseFilters');

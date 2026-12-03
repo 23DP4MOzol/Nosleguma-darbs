@@ -34,7 +34,7 @@ setTimeout(window.vendlyReady,8000);})();
   <link rel="stylesheet" href="./css/styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
 </head>
 <body>
@@ -281,6 +281,46 @@ setTimeout(window.vendlyReady,8000);})();
 </div>
 
 <!-- Load main runtime first, then page script (main.js imports navbar.js) -->
+<!-- SITE FOOTER (X3) -->
+<section class="x3-wordmark-wrap" aria-hidden="true"><span class="x3-wordmark">Vendly</span></section>
+<footer class="site-footer x3-footer">
+  <div class="x3-wrap x3-footer-inner">
+    <div class="x3-footer-top">
+      <div class="x3-footer-brand">
+        <a href="index.html" class="x3-footer-logo"><span class="x3-logo-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#042f2b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 10.5a1 1 0 0 0 1 .8h8.7a1 1 0 0 0 1-.8L20 8H6.2M9 19.5h.01M17 19.5h.01"/></svg></span>VENDLY</a>
+        <p data-i18n="x3_footer_desc">Tirgus vieta Igaunijai, Latvijai un Lietuvai. Pērc, pārdod un drīzumā — mainies.</p>
+        <select class="js-lang-select x3-footer-lang" aria-label="Valoda / Language">
+          <option value="lv">LV</option>
+          <option value="en">EN</option>
+          <option value="et" disabled>EE · drīzumā</option>
+          <option value="lt" disabled>LT · drīzumā</option>
+        </select>
+      </div>
+      <nav class="x3-footer-col" aria-label="Pirkt">
+        <strong data-i18n="x3_f_buy">Pirkt</strong>
+        <a href="index.html#listings" data-i18n="x3_f_all">Visi sludinājumi</a>
+        <a href="index.html#karte" data-i18n="x3_f_map">Karte</a>
+        <a href="index.html#budzets" data-i18n="x3_f_budget">Pēc budžeta</a>
+        <a href="orders.html" data-i18n="x3_f_orders">Mani pasūtījumi</a>
+      </nav>
+      <nav class="x3-footer-col" aria-label="Pārdot">
+        <strong data-i18n="x3_f_sell">Pārdot</strong>
+        <a href="sell.html" data-i18n="x3_f_post">Ievietot sludinājumu</a>
+        <a href="balance.html" data-i18n="x3_f_balance">Bilance</a>
+        <a href="settings.html" data-i18n="x3_f_settings">Iestatījumi</a>
+        <a href="admin.html" id="footerAdmin" style="display:none;" data-i18n="footer_admin">Admin</a>
+      </nav>
+      <nav class="x3-footer-col" aria-label="Atbalsts">
+        <strong data-i18n="x3_f_help">Atbalsts</strong>
+        <a href="index.html#faq" data-i18n="x3_f_faq">Biežāk uzdotie jautājumi</a>
+        <a href="chat.html?support=1" data-i18n="x3_f_support">Rakstīt atbalstam</a>
+        <a href="terms-lv.html" data-i18n="footer_terms_lv">Noteikumi (LV)</a>
+        <a href="terms.html" data-i18n="footer_terms_en">Terms (EN)</a>
+      </nav>
+    </div>
+    <div class="x3-footer-bottom"><span>© <span class="js-year">2026</span> Vendly · EE · LV · LT</span><span>vendly.cc</span></div>
+  </div>
+</footer>
 <script type="module" src="./src/main.js"></script>
 <script type="module" src="./src/pages/product.js"></script>
 

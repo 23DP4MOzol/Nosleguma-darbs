@@ -34,7 +34,7 @@ setTimeout(window.vendlyReady,8000);})();
   <link rel="stylesheet" href="./css/styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -173,14 +173,30 @@ setTimeout(window.vendlyReady,8000);})();
             <span class="form-label" data-i18n="sell_location">Location *</span>
             <select id="productLocationInput" class="form-select" required>
               <option value="" data-i18n="sell_select_location">Select location</option>
-              <option value="riga" data-i18n="location_riga">Riga</option>
-              <option value="daugavpils" data-i18n="location_daugavpils">Daugavpils</option>
-              <option value="liepaja" data-i18n="location_liepaja">Liepaja</option>
-              <option value="jelgava" data-i18n="location_jelgava">Jelgava</option>
-              <option value="jurmala" data-i18n="location_jurmala">Jurmala</option>
-              <option value="ventspils" data-i18n="location_ventspils">Ventspils</option>
-              <option value="rezekne" data-i18n="location_rezekne">Rezekne</option>
-              <option value="valmiera" data-i18n="location_valmiera">Valmiera</option>
+              <optgroup label="Latvija" data-i18n-label="country_lv">
+                <option value="riga" data-i18n="location_riga">Riga</option>
+                <option value="daugavpils" data-i18n="location_daugavpils">Daugavpils</option>
+                <option value="liepaja" data-i18n="location_liepaja">Liepaja</option>
+                <option value="jelgava" data-i18n="location_jelgava">Jelgava</option>
+                <option value="jurmala" data-i18n="location_jurmala">Jurmala</option>
+                <option value="ventspils" data-i18n="location_ventspils">Ventspils</option>
+                <option value="rezekne" data-i18n="location_rezekne">Rezekne</option>
+                <option value="valmiera" data-i18n="location_valmiera">Valmiera</option>
+              </optgroup>
+              <optgroup label="Igaunija" data-i18n-label="country_ee">
+                <option value="tallinn" data-i18n="location_tallinn">Tallinn</option>
+                <option value="tartu" data-i18n="location_tartu">Tartu</option>
+                <option value="parnu" data-i18n="location_parnu">Pärnu</option>
+                <option value="narva" data-i18n="location_narva">Narva</option>
+                <option value="kuressaare" data-i18n="location_kuressaare">Kuressaare</option>
+              </optgroup>
+              <optgroup label="Lietuva" data-i18n-label="country_lt">
+                <option value="vilnius" data-i18n="location_vilnius">Vilnius</option>
+                <option value="kaunas" data-i18n="location_kaunas">Kaunas</option>
+                <option value="klaipeda" data-i18n="location_klaipeda">Klaipėda</option>
+                <option value="siauliai" data-i18n="location_siauliai">Šiauliai</option>
+                <option value="panevezys" data-i18n="location_panevezys">Panevėžys</option>
+              </optgroup>
               <option value="other" data-i18n="location_other">Other</option>
             </select>
           </label>
@@ -379,6 +395,46 @@ setTimeout(window.vendlyReady,8000);})();
 </div>
 
 <!-- Load main runtime first, then page script (main.js imports navbar.js) -->
+<!-- SITE FOOTER (X3) -->
+<section class="x3-wordmark-wrap" aria-hidden="true"><span class="x3-wordmark">Vendly</span></section>
+<footer class="site-footer x3-footer">
+  <div class="x3-wrap x3-footer-inner">
+    <div class="x3-footer-top">
+      <div class="x3-footer-brand">
+        <a href="index.html" class="x3-footer-logo"><span class="x3-logo-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#042f2b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 10.5a1 1 0 0 0 1 .8h8.7a1 1 0 0 0 1-.8L20 8H6.2M9 19.5h.01M17 19.5h.01"/></svg></span>VENDLY</a>
+        <p data-i18n="x3_footer_desc">Tirgus vieta Igaunijai, Latvijai un Lietuvai. Pērc, pārdod un drīzumā — mainies.</p>
+        <select class="js-lang-select x3-footer-lang" aria-label="Valoda / Language">
+          <option value="lv">LV</option>
+          <option value="en">EN</option>
+          <option value="et" disabled>EE · drīzumā</option>
+          <option value="lt" disabled>LT · drīzumā</option>
+        </select>
+      </div>
+      <nav class="x3-footer-col" aria-label="Pirkt">
+        <strong data-i18n="x3_f_buy">Pirkt</strong>
+        <a href="index.html#listings" data-i18n="x3_f_all">Visi sludinājumi</a>
+        <a href="index.html#karte" data-i18n="x3_f_map">Karte</a>
+        <a href="index.html#budzets" data-i18n="x3_f_budget">Pēc budžeta</a>
+        <a href="orders.html" data-i18n="x3_f_orders">Mani pasūtījumi</a>
+      </nav>
+      <nav class="x3-footer-col" aria-label="Pārdot">
+        <strong data-i18n="x3_f_sell">Pārdot</strong>
+        <a href="sell.html" data-i18n="x3_f_post">Ievietot sludinājumu</a>
+        <a href="balance.html" data-i18n="x3_f_balance">Bilance</a>
+        <a href="settings.html" data-i18n="x3_f_settings">Iestatījumi</a>
+        <a href="admin.html" id="footerAdmin" style="display:none;" data-i18n="footer_admin">Admin</a>
+      </nav>
+      <nav class="x3-footer-col" aria-label="Atbalsts">
+        <strong data-i18n="x3_f_help">Atbalsts</strong>
+        <a href="index.html#faq" data-i18n="x3_f_faq">Biežāk uzdotie jautājumi</a>
+        <a href="chat.html?support=1" data-i18n="x3_f_support">Rakstīt atbalstam</a>
+        <a href="terms-lv.html" data-i18n="footer_terms_lv">Noteikumi (LV)</a>
+        <a href="terms.html" data-i18n="footer_terms_en">Terms (EN)</a>
+      </nav>
+    </div>
+    <div class="x3-footer-bottom"><span>© <span class="js-year">2026</span> Vendly · EE · LV · LT</span><span>vendly.cc</span></div>
+  </div>
+</footer>
 <script type="module" src="./src/main.js"></script>
 <script type="module" src="./src/pages/sell.js"></script>
 

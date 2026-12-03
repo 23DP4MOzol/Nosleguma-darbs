@@ -34,6 +34,8 @@ import './checkout-modal.js';
 import './sw-register.js';
 import { showConfirmModal, showInfoModal } from './ui/modal.js';
 import { initSiteTranslation } from './admin-i18n.js';
+import { initHomeX3 } from './home-x3.js';
+import { COUNTRY_CITIES, countryOfLocation } from './baltic-map-data.js';
 
 initSiteTranslation();
 
@@ -142,13 +144,14 @@ function renderExpiryBadge(product) {
 // ============================
 
 function initializeLanguage() {
+  document.querySelectorAll('.js-year').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
   const savedLang = localStorage.getItem('lang') || 'lv';
   if (i18n && typeof i18n.setLang === 'function') {
     i18n.setLang(savedLang);
   }
 
   // Initialize language selectors (might be selects or simple inputs)
-  const selectors = document.querySelectorAll('#langSelect, #userLang');
+  const selectors = document.querySelectorAll('#langSelect, #userLang, .js-lang-select');
   if (selectors && selectors.length) {
     selectors.forEach(select => {
       if (!select) return;
@@ -164,7 +167,7 @@ function initializeLanguage() {
           i18n.setLang(lang);
         }
         // Sync all language selectors
-        document.querySelectorAll('#langSelect, #userLang').forEach(s => {
+        document.querySelectorAll('#langSelect, #userLang, .js-lang-select').forEach(s => {
           if (s) s.value = lang;
         });
       });
@@ -1051,7 +1054,8 @@ async function showUserProfile(userId) {
 
 // Index page functions
 async function initializeIndexPage() {
-  if (!document.querySelector('.product-grid-modern') || !document.querySelector('.hero-modern')) return;
+  if (!document.querySelector('.product-grid-modern')) return;
+  initHomeX3();
 
 
   // Stats updater: one aggregate call instead of downloading every listing.
@@ -1314,8 +1318,14 @@ async function initializeIndexPage() {
     const maxPrice = parseFloat(currentFilters.maxPrice);
     if (Number.isFinite(maxPrice)) q = q.lte('price', maxPrice);
 
-    const location = cleanTerm(currentFilters.location);
-    if (location) q = q.ilike('location', `%${location}%`);
+    const rawLocation = String(currentFilters.location || '');
+    if (rawLocation.startsWith('country:')) {
+      const cities = COUNTRY_CITIES[rawLocation.slice(8)] || [];
+      q = q.in('location', cities.length ? cities : ['__none__']);
+    } else {
+      const location = cleanTerm(rawLocation);
+      if (location) q = q.ilike('location', `%${location}%`);
+    }
     if (currentFilters.condition) q = q.eq('condition', currentFilters.condition);
 
     switch (currentFilters.stock) {
@@ -1529,54 +1539,38 @@ async function initializeIndexPage() {
       // Add click handler to open modal and record view
             card.addEventListener('click', (e) => {
         // Don't open modal if clicking action buttons or like/quick-view button
-        if (!e.target.closest('.btn-buy-now') && !e.target.closest('.btn-reserve') && !e.target.closest('.product-like-btn') && !e.target.closest('.btn-quick-view')) {
+        if (!e.target.closest('.btn-buy-now') && !e.target.closest('.btn-reserve') && !e.target.closest('.product-like-btn') && !e.target.closest('.btn-quick-view') && !e.target.closest('.x3-card-chat') && !e.target.closest('.product-management-actions')) {
           recordProductView(product.id);
           // Open instantly; the popup has its own short CSS entrance animation.
           showProductModal(product);
         }
       });
 
+      const ccCode = (countryOfLocation(product.location) || 'lv').toUpperCase();
+      const badgeText = [ccCode, conditionText].filter(Boolean).join(' · ');
+      const isOwn = currentUser && product.seller_id === currentUser.id;
       card.innerHTML = `
         <div class="product-image-container">
-          <img src="${escapeHtml(imageUrl)}" alt="${nameText}" class="product-image" onerror="this.onerror=null;this.src='${NO_IMAGE}'">
+          <img src="${escapeHtml(imageUrl)}" alt="${nameText}" class="product-image" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${NO_IMAGE}'">
+          <span class="x3-card-badge">${badgeText}</span>
           <button type="button" class="product-like-btn ${isLiked ? 'liked' : ''}" data-id="${escapeHtml(product.id)}" aria-label="${i18n.t('like_product_aria')}">
-            <svg width="20" height="20" fill="${isLiked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"></path>
+            <svg width="20" height="20" fill="${isLiked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"></path>
             </svg>
           </button>
-          ${isSoldRecently ? `<span class="product-badge-new" style="background: #ef4444;" data-i18n="sold_label">${i18n.t ? i18n.t('sold_label') : 'SOLD'}</span>` : ''}
-          ${!isSoldRecently && product.is_reserved ? `<span class="product-badge-new" data-i18n="reserved">Reserved</span>` : ''}
-          <div class="product-overlay">
-            <button class="btn-quick-view" data-id="${escapeHtml(product.id)}" data-i18n="quickView">\ud83d\udc41 Quick View</button>
-          </div>
+          ${isSoldRecently ? `<span class="x3-card-state x3-card-state--sold">${i18n.t('sold_label')}</span>` : ''}
+          ${!isSoldRecently && product.is_reserved ? `<span class="x3-card-state" data-i18n="reserved">${i18n.t('reserved')}</span>` : ''}
         </div>
         <div class="product-info">
-          <div class="pc-top">
-            <span class="product-category">${categoryText}</span>
-            ${conditionText ? `<span class="pc-condition">${conditionEmoji[product.condition] || ''} ${conditionText}</span>` : ''}
-          </div>
           <h3 class="product-name">${nameText}</h3>
-          <button type="button" class="pc-seller" onclick="event.stopPropagation(); showUserProfile('${escapeHtml(product.seller_id)}')">
-            <span class="pc-seller-avatar" aria-hidden="true">${escapeHtml((product.users?.username || '?').charAt(0).toUpperCase())}</span>
-            <span class="seller-name">${escapeHtml(product.users?.username || (i18n.t ? i18n.t('unknown_seller') : 'Unknown'))}</span>
-          </button>
-          <div class="product-meta pc-meta">
-            <span>❤️ ${likesCount}</span>
-            <span data-views-for="${escapeHtml(product.id)}">👁 ${viewsCount}</span>
-            ${locationText ? `<span>📍 ${locationText}</span>` : ''}
-          </div>
-          ${expiryBadge ? `<div class="pc-expiry">${expiryBadge}</div>` : ''}
-          <p class="product-description">${escapeHtml(cleanDescription) || (i18n.t ? i18n.t('no_description') : 'No description available.')}</p>
+          <span class="x3-card-place">${locationText || '&nbsp;'}</span>
           <div class="product-footer">
             <div class="product-price">
               ${product.original_price && product.original_price > product.price ?
                 `<span class="price-original">€${formatListingPrice(product.original_price)}</span>` : ''}
-              <span class="price-currency">€</span><span class="price-amount">${price}</span>
+              <span class="price-amount">€ ${price}</span>
             </div>
-            <div class="product-actions">
-              ${isSoldRecently ? `<span class="pc-sold">${i18n.t('sold_label')}</span>` :
-                  ((currentUser && product.seller_id === currentUser.id) ? '' : `<button class="btn-buy-now" data-id="${escapeHtml(product.id)}" data-i18n="buyNow">Buy Now</button>`)}
-            </div>
+            ${isSoldRecently || isOwn ? '' : `<button type="button" class="x3-card-chat" data-seller="${escapeHtml(product.seller_id)}" data-id="${escapeHtml(product.id)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span data-i18n="x3_chat">${i18n.t('x3_chat')}</span></button>`}
           </div>
           ${canManage ? `
             <div class="product-management-actions">
@@ -1586,6 +1580,10 @@ async function initializeIndexPage() {
           ` : ''}
         </div>
       `;
+      card.querySelector('.x3-card-chat')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.location.href = `chat.html?seller=${encodeURIComponent(product.seller_id)}&product=${encodeURIComponent(product.id)}`;
+      });
       grid.appendChild(card);
       
       // Add management button handlers
