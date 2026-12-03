@@ -10,6 +10,7 @@ import { logAuditEvent } from '../audit.js';
 import { escapeHtml } from '../html.js';
 import { getListingFeeForDuration } from '../listing-utils.js';
 import { getFieldLabel, getOptionLabel } from '../category-fields.js';
+import { initSellX3, syncSellX3 } from '../sell-x3.js';
 
 let listingDisabledByAdmin = false;
 let editingProductId = null;
@@ -167,20 +168,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     const catEmojis = { electronics:'📱', clothing:'👕', furniture:'🪑', books:'📚', sports:'⚽', home:'🏠', vehicles:'🚗', other:'📦' };
     if (extraTitle) {
       const emoji = catEmojis[cat] || '📋';
-      extraTitle.innerHTML = `${emoji} <span data-i18n="sell_extra_details">Category Details</span>`;
+      extraTitle.innerHTML = `${emoji} <span data-i18n="sell_extra_details">${escapeHtml(i18n.t('sell_extra_details'))}</span> · ${escapeHtml((categorySelect?.selectedOptions?.[0]?.textContent || '').replace(/^[^\p{L}\p{N}]+/u, '').trim())}`;
+      const cnt = document.getElementById('categoryExtraCount');
+      if (cnt) cnt.textContent = `${fields.length} ${i18n.t('x3s_fields') || 'lauki'}`;
     }
     if (extraGrid) {
       extraGrid.innerHTML = fields.map(f => {
         if (f.type === 'select') {
           const label = tFieldLabel(f);
           const opts = f.options.map(o => `<option value="${o.value}">${getOptionLabel(f, o.value)}</option>`).join('');
-          return `<label class="form-field">
+          const chips = f.options.length <= 8
+            ? `<div class="x3s-chips" data-for="extra_${f.key}">${f.options.map(o => `<button type="button" class="x3s-chip" data-v="${o.value}" aria-pressed="false">${getOptionLabel(f, o.value)}</button>`).join('')}</div>`
+            : '';
+          return `<div class="form-field x3s-field${chips ? ' x3s-field-chips' : ''}">
             <span class="form-label">${f.emoji || ''} ${label}${f.required ? ' *' : ''}</span>
-            <select id="extra_${f.key}" class="form-select" ${f.required ? 'required' : ''}>
+            ${chips}
+            <select id="extra_${f.key}" class="form-select${chips ? ' x3s-vh' : ''}" ${f.required ? 'required' : ''}>
               <option value="">— ${i18n.t ? i18n.t('select') || 'Select' : 'Select'} —</option>
               ${opts}
             </select>
-          </label>`;
+          </div>`;
         }
         const label = tFieldLabel(f);
         return `<label class="form-field">
@@ -191,8 +198,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         </label>`;
       }).join('');
     }
+    syncSellX3();
   }
 
+  initSellX3();
   if (categorySelect) {
     categorySelect.addEventListener('change', () => renderCategoryFields(categorySelect.value));
     // Render on load if category is pre-selected
@@ -496,6 +505,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   await loadEditProductIfNeeded();
+  syncSellX3();
 
   // Update preview on input changes
   ['productNameInput', 'productCategoryInput', 'productPriceInput', 'productConditionInput', 'productDescriptionInput', 'productImageInput', 'productDurationInput', 'packageSizeInput'].forEach(id => {

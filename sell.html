@@ -109,22 +109,41 @@ setTimeout(window.vendlyReady,8000);})();
     <p class="section-subtitle" data-i18n="sell_subtitle">List your products easily and reach thousands of buyers.</p>
   </div>
 
-  <div class="sell-container" style="grid-template-columns: 1fr 400px;">
+  <form id="sellForm" class="x3s-layout" data-img="file">
 
-    <!-- FORM SECTION -->
-    <div class="sell-form-section">
-      <form id="sellForm" class="sell-form-card" style="background: var(--card-bg); border-radius: 16px; padding: 2rem; box-shadow: 0 8px 32px rgba(0,0,0,0.1);">
-        <h3 style="margin-bottom: 0.5rem; color: var(--fg); font-size: 1.25rem; font-weight: 600;" data-i18n="sell_product_details">Product Details</h3>
-        
-        <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+    <div class="x3s-main">
+
+      <!-- 1 · Photos -->
+      <section class="x3s-card x3s-group" id="x3sPhotos">
+        <div class="x3s-sech"><span class="x3s-num">1</span><span><strong data-i18n="x3s_photos">Fotogrāfijas</strong><small data-i18n="x3s_photos_sub">Pirmā būs galvenā</small></span></div>
+        <label class="form-label x3s-label" data-i18n="sell_image">Product Image *</label>
+        <div class="x3s-seg" role="radiogroup" aria-label="Product Image">
+          <label><input type="radio" name="imageType" value="file" checked><span data-i18n="upload_file">Upload File</span></label>
+          <label><input type="radio" name="imageType" value="url"><span>URL</span></label>
+        </div>
+        <div class="x3s-drop" id="x3sDrop">
+          <span class="x3s-drop-ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg></span>
+          <strong data-i18n="x3s_drop_title">Ievelc fotogrāfijas šeit vai izvēlies failus</strong>
+          <span class="x3s-drop-sub" id="x3sDropSub" data-i18n="x3s_drop_sub">Līdz 5 attēliem · JPG vai PNG · pirmais būs galvenais</span>
+          <input type="file" id="productImageFileInput" accept="image/jpeg,image/png" multiple required>
+        </div>
+        <input type="url" id="productImageInput" class="form-input x3s-url" data-i18n-placeholder="sell_enter_image_url" placeholder="https://example.com/image.jpg">
+        <small class="x3s-hint" data-i18n="image_upload_rules">JPEG or PNG, max 5MB per image.</small>
+      </section>
+
+      <!-- 2 · Product -->
+      <section class="x3s-card" id="x3sProduct">
+        <div class="x3s-sech"><span class="x3s-num">2</span><span><strong data-i18n="x3s_what">Ko tu pārdod?</strong></span></div>
+        <div class="x3s-stack">
           <label class="form-field">
             <span class="form-label" data-i18n="sell_product_name">Product Name *</span>
             <input type="text" id="productNameInput" class="form-input" data-i18n-placeholder="sell_enter_name" placeholder="Enter product name" required>
           </label>
 
-          <label class="form-field">
+          <div class="x3s-group">
             <span class="form-label" data-i18n="sell_category">Category *</span>
-            <select id="productCategoryInput" class="form-select" required>
+            <div class="x3s-pills" id="x3sCategoryPills" role="group" aria-label="Category"></div>
+            <select id="productCategoryInput" class="form-select x3s-vh" required>
               <option value="" data-i18n="sell_select_category">Select category</option>
               <option value="Electronics" data-i18n="electronics">📱 Electronics</option>
               <option value="Clothing" data-i18n="clothing">👕 Clothing</option>
@@ -135,26 +154,22 @@ setTimeout(window.vendlyReady,8000);})();
               <option value="Vehicles" data-i18n="vehicles">🚗 Vehicles</option>
               <option value="Other" data-i18n="other">📦 Other</option>
             </select>
-          </label>
+          </div>
 
-          <label class="form-field">
-            <span class="form-label" data-i18n="sell_price">Price (€) *</span>
-            <input type="number" id="productPriceInput" class="form-input" data-i18n-placeholder="sell_enter_price" placeholder="0.00" required min="0" step="0.01">
-          </label>
+          <!-- Category-Specific Extra Fields (dynamic, shown/hidden via JS) -->
+          <div id="categoryExtraFields" class="x3s-extra" style="display:none;">
+            <div class="x3s-extra-head">
+              <span class="x3s-extra-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg></span>
+              <span class="x3s-extra-titles"><h4 id="categoryExtraTitle"><span data-i18n="sell_extra_details">Category Details</span></h4><p data-i18n="sell_extra_details_desc">Fill in details specific to this category for better listings.</p></span>
+              <span class="x3s-extra-count" id="categoryExtraCount"></span>
+            </div>
+            <div id="categoryExtraFieldsGrid" class="x3s-extra-grid"></div>
+          </div>
 
-          
-            <label class="form-field">
-              <span class="form-label" data-i18n="publication_period">Publication Period *</span>
-              <select id="productDurationInput" class="form-select" required>
-                <option value="1">1 Month · €0.50</option>
-                <option value="2">2 Months · €1.00</option>
-                <option value="3">3 Months · €1.50</option>
-              </select>
-            </label>
-
-            <label class="form-field">
-              <span class="form-label" data-i18n="sell_condition">Condition *</span>
-            <select id="productConditionInput" class="form-select" required>
+          <div class="x3s-group">
+            <span class="form-label" data-i18n="sell_condition">Condition *</span>
+            <div class="x3s-pills" id="x3sConditionPills" role="group" aria-label="Condition"></div>
+            <select id="productConditionInput" class="form-select x3s-vh" required>
               <option value="" data-i18n="sell_select_condition">Select condition</option>
               <option value="new" data-i18n="condition_new">✨ New</option>
               <option value="like_new" data-i18n="condition_like_new">🔄 Like New</option>
@@ -162,143 +177,141 @@ setTimeout(window.vendlyReady,8000);})();
               <option value="fair" data-i18n="condition_fair">😐 Fair</option>
               <option value="poor" data-i18n="condition_poor">⚠️ Poor</option>
             </select>
-          </label>
+          </div>
 
-          <label class="form-field">
-            <span class="form-label" data-i18n="sell_stock">Stock Quantity *</span>
-            <input type="number" id="productStockInput" class="form-input" data-i18n-placeholder="sell_enter_stock" placeholder="1" min="1" value="1" required>
-          </label>
-
-          <label class="form-field">
-            <span class="form-label" data-i18n="sell_location">Location *</span>
-            <select id="productLocationInput" class="form-select" required>
-              <option value="" data-i18n="sell_select_location">Select location</option>
-              <optgroup label="Latvija" data-i18n-label="country_lv">
-                <option value="riga" data-i18n="location_riga">Riga</option>
-                <option value="daugavpils" data-i18n="location_daugavpils">Daugavpils</option>
-                <option value="liepaja" data-i18n="location_liepaja">Liepaja</option>
-                <option value="jelgava" data-i18n="location_jelgava">Jelgava</option>
-                <option value="jurmala" data-i18n="location_jurmala">Jurmala</option>
-                <option value="ventspils" data-i18n="location_ventspils">Ventspils</option>
-                <option value="rezekne" data-i18n="location_rezekne">Rezekne</option>
-                <option value="valmiera" data-i18n="location_valmiera">Valmiera</option>
-              </optgroup>
-              <optgroup label="Igaunija" data-i18n-label="country_ee">
-                <option value="tallinn" data-i18n="location_tallinn">Tallinn</option>
-                <option value="tartu" data-i18n="location_tartu">Tartu</option>
-                <option value="parnu" data-i18n="location_parnu">Pärnu</option>
-                <option value="narva" data-i18n="location_narva">Narva</option>
-                <option value="kuressaare" data-i18n="location_kuressaare">Kuressaare</option>
-              </optgroup>
-              <optgroup label="Lietuva" data-i18n-label="country_lt">
-                <option value="vilnius" data-i18n="location_vilnius">Vilnius</option>
-                <option value="kaunas" data-i18n="location_kaunas">Kaunas</option>
-                <option value="klaipeda" data-i18n="location_klaipeda">Klaipėda</option>
-                <option value="siauliai" data-i18n="location_siauliai">Šiauliai</option>
-                <option value="panevezys" data-i18n="location_panevezys">Panevėžys</option>
-              </optgroup>
-              <option value="other" data-i18n="location_other">Other</option>
-            </select>
-          </label>
-
-        </div>
-
-        <!-- Category-Specific Extra Fields (dynamic, shown/hidden via JS) -->
-        <div id="categoryExtraFields" style="display:none; margin-top: 1.5rem; padding: 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-bg);">
-          <h4 id="categoryExtraTitle" style="margin-bottom: 0.75rem; color: var(--fg); font-size: 1rem; font-weight: 600;">📋 <span data-i18n="sell_extra_details">Category Details</span></h4>
-          <p style="font-size: 0.8125rem; color: var(--muted); margin-bottom: 1rem;" data-i18n="sell_extra_details_desc">Fill in details specific to this category for better listings.</p>
-          <div id="categoryExtraFieldsGrid" class="form-grid" style="grid-template-columns: 1fr 1fr;"></div>
-        </div>
-
-        <!-- Delivery Options -->
-        <div style="margin-top: 1.5rem; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-bg);">
-          <h4 style="margin-bottom: 0.75rem; color: var(--fg);">🚚 <span data-i18n="sell_shipping_method">Shipping Method</span></h4>
-          <p style="font-size: 0.875rem; color: var(--muted); margin: 0 0 1rem 0;" data-i18n="sell_delivery_context">Choose how you can hand over the item. The buyer selects their delivery locker during checkout.</p>
-          <div class="form-cols">
+          <div class="x3s-two">
             <label class="form-field">
-              <span class="form-label" data-i18n="sell_shipping_from">Delivery from parcel locker</span>
-              <select id="shippingMethod" class="form-select">
-                <option value="locker" data-i18n="sell_locker_delivery">Parcel locker delivery</option>
-                <option value="meetup" data-i18n="sell_meetup">Meetup</option>
-                <option value="both" data-i18n="sell_shipping_both">Parcel locker or meetup</option>
-              </select>
+              <span class="form-label" data-i18n="sell_price">Price (€) *</span>
+              <span class="x3s-money"><b>€</b><input type="number" id="productPriceInput" class="form-input x3s-big" data-i18n-placeholder="sell_enter_price" placeholder="0.00" required min="0" step="0.01"></span>
+            </label>
+            <label class="form-field">
+              <span class="form-label" data-i18n="sell_stock">Stock Quantity *</span>
+              <input type="number" id="productStockInput" class="form-input x3s-big" data-i18n-placeholder="sell_enter_stock" placeholder="1" min="1" value="1" required>
             </label>
           </div>
-          <div id="sellerAddressSection" style="display:none; margin-top: 1rem;">
+        </div>
+      </section>
+
+      <!-- 3 · Delivery -->
+      <section class="x3s-card" id="x3sDelivery">
+        <div class="x3s-sech"><span class="x3s-num">3</span><span><strong data-i18n="sell_shipping_method">Shipping Method</strong><small data-i18n="x3s_delivery_sub">Pilsēta tiek ņemta no kartes</small></span></div>
+        <p class="x3s-hint x3s-hint-top" data-i18n="sell_delivery_context">Choose how you can hand over the item. The buyer selects their delivery locker during checkout.</p>
+        <div class="x3s-stack">
+          <div class="x3s-group">
+            <div class="x3s-cards3" id="x3sShipCards" role="group" aria-label="Shipping method"></div>
+            <select id="shippingMethod" class="form-select x3s-vh">
+              <option value="locker" data-i18n="sell_locker_delivery">Parcel locker delivery</option>
+              <option value="meetup" data-i18n="sell_meetup">Meetup</option>
+              <option value="both" data-i18n="sell_shipping_both">Parcel locker or meetup</option>
+            </select>
+          </div>
+          <div id="sellerAddressSection" style="display:none;">
             <label class="form-field">
               <span class="form-label" data-i18n="sell_meetup_city">City</span>
               <input type="text" id="meetupCityInput" class="form-input" data-i18n-placeholder="sell_meetup_city_placeholder" placeholder="e.g. Riga">
             </label>
           </div>
-          <div id="packageSizeSection" style="margin-top: 1rem;">
-             <label class="form-field">
-               <span class="form-label" data-i18n="sell_package_size">Package size *</span>
-               <select id="packageSizeInput" class="form-select" required>
-                 <option value="" data-i18n="sell_select_package_size">Select package size</option>
-                 <option value="S" data-i18n="package_size_s">S - up to 9 x 38 x 64 cm (Omniva) / small DPD locker</option>
-                 <option value="M" data-i18n="package_size_m">M - up to 19 x 38 x 64 cm (Omniva) / medium DPD locker</option>
-                 <option value="L" data-i18n="package_size_l">L - up to 39 x 38 x 64 cm (Omniva) / large DPD locker</option>
-               </select>
-             </label>
-             <p style="font-size: 0.75rem; color: var(--muted); margin: 0.5rem 0 0 0;" data-i18n="sell_package_size_hint">Use the smallest size that fits the packed item.</p>
+          <div id="packageSizeSection" class="x3s-group">
+            <span class="form-label" data-i18n="sell_package_size">Package size *</span>
+            <div class="x3s-sizes" id="x3sSizeCards" role="group" aria-label="Package size"></div>
+            <select id="packageSizeInput" class="form-select x3s-vh" required>
+              <option value="" data-i18n="sell_select_package_size">Select package size</option>
+              <option value="S" data-i18n="package_size_s">S - up to 9 x 38 x 64 cm (Omniva) / small DPD locker</option>
+              <option value="M" data-i18n="package_size_m">M - up to 19 x 38 x 64 cm (Omniva) / medium DPD locker</option>
+              <option value="L" data-i18n="package_size_l">L - up to 39 x 38 x 64 cm (Omniva) / large DPD locker</option>
+            </select>
+            <small class="x3s-hint" data-i18n="sell_package_size_hint">Use the smallest size that fits the packed item.</small>
           </div>
         </div>
+      </section>
 
-        <label class="form-field" style="margin-top: 1rem;">
-          <span class="form-label" data-i18n="sell_description">Description *</span>
-          <textarea id="productDescriptionInput" class="form-textarea" data-i18n-placeholder="sell_enter_description" placeholder="Describe your product in detail..." required rows="4"></textarea>
+      <!-- 4 · Description -->
+      <section class="x3s-card">
+        <div class="x3s-sech"><span class="x3s-num">4</span><span><strong data-i18n="sell_description">Description *</strong></span></div>
+        <label class="form-field">
+          <textarea id="productDescriptionInput" class="form-textarea" data-i18n-placeholder="sell_enter_description" placeholder="Describe your product in detail..." required rows="6"></textarea>
         </label>
-
-        <label class="form-field" style="margin-top: 1rem;">
-          <span class="form-label" data-i18n="sell_image">Product Image *</span>
-          <div style="display: flex; gap: 1rem; margin-bottom: 0.5rem;">
-            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-              <input type="radio" name="imageType" value="url" checked style="margin: 0;">
-              <span style="font-size: 0.875rem; color: var(--fg);">URL</span>
-            </label>
-            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-              <input type="radio" name="imageType" value="file" style="margin: 0;">
-              <span style="font-size: 0.875rem; color: var(--fg);" data-i18n="upload_file">Upload File</span>
-            </label>
-          </div>
-          <input type="url" id="productImageInput" class="form-input" data-i18n-placeholder="sell_enter_image_url" placeholder="https://example.com/image.jpg" required>
-          <input type="file" id="productImageFileInput" accept="image/jpeg,image/png" multiple style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.875rem; transition: border-color 0.2s, box-shadow 0.2s; display: none; background: var(--card-bg); color: var(--fg);">
-          <small style="display:block; margin-top:0.4rem; color:var(--muted);" data-i18n="image_upload_rules">JPEG or PNG, max 5MB per image.</small>
-        </label>
-
-        <div class="form-actions" style="margin-top: 2rem; display: flex; gap: 1rem;">
-          <button type="submit" class="btn-primary" style="flex: 1; background: linear-gradient(135deg, #14b8a6 0%, #0f766e 100%); border: none; color: white; padding: 1rem; border-radius: 8px; font-weight: 600; cursor: pointer;">
-            <span data-i18n="sell_list_product">📤 List Product</span>
-          </button>
-          <!-- Preview button removed (live preview updates automatically) -->
-        </div>
-      </form>
+      </section>
     </div>
 
-    <!-- PREVIEW SECTION -->
-    <div class="sell-preview-section">
-      <div class="preview-card" style="background: var(--card-bg); border-radius: 16px; padding: 2rem; box-shadow: var(--shadow-md); border: 1px solid var(--border); position: sticky; top: 2rem;">
-        <h3 style="margin-bottom: 1.5rem; color: var(--fg); font-size: 1.25rem; font-weight: 600;" data-i18n="sell_live_preview">Live Preview</h3>
+    <aside class="x3s-side">
 
-        <div class="product-preview-card" id="productPreview" style="border: 2px dashed var(--border); border-radius: 12px; padding: 1.5rem; background: var(--bg);">
+      <!-- Location with Baltic map -->
+      <section class="x3s-card x3s-card-tight" id="x3sLocation">
+        <div class="x3s-loc-head"><span class="x3s-loc-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg></span><span><strong data-i18n="x3s_loc_title">Kur atrodas prece?</strong><small data-i18n="x3s_loc_sub">Spied uz pilsētas kartē</small></span></div>
+        <div class="x3s-tabs" id="x3sTabs" role="group" aria-label="Country"></div>
+        <div class="x3s-map" id="x3sMap"></div>
+        <div class="x3s-loc-sel" id="x3sLocSel"></div>
+        <label class="form-field x3s-loc-field">
+          <span class="form-label" data-i18n="sell_location">Location *</span>
+          <select id="productLocationInput" class="form-select" required>
+            <option value="" data-i18n="sell_select_location">Select location</option>
+            <optgroup label="Latvija" data-i18n-label="country_lv">
+              <option value="riga" data-i18n="location_riga">Riga</option>
+              <option value="daugavpils" data-i18n="location_daugavpils">Daugavpils</option>
+              <option value="liepaja" data-i18n="location_liepaja">Liepaja</option>
+              <option value="jelgava" data-i18n="location_jelgava">Jelgava</option>
+              <option value="jurmala" data-i18n="location_jurmala">Jurmala</option>
+              <option value="ventspils" data-i18n="location_ventspils">Ventspils</option>
+              <option value="rezekne" data-i18n="location_rezekne">Rezekne</option>
+              <option value="valmiera" data-i18n="location_valmiera">Valmiera</option>
+            </optgroup>
+            <optgroup label="Eesti" data-i18n-label="country_ee">
+              <option value="tallinn" data-i18n="location_tallinn">Tallinn</option>
+              <option value="tartu" data-i18n="location_tartu">Tartu</option>
+              <option value="parnu" data-i18n="location_parnu">Pärnu</option>
+              <option value="narva" data-i18n="location_narva">Narva</option>
+              <option value="kuressaare" data-i18n="location_kuressaare">Kuressaare</option>
+            </optgroup>
+            <optgroup label="Lietuva" data-i18n-label="country_lt">
+              <option value="vilnius" data-i18n="location_vilnius">Vilnius</option>
+              <option value="kaunas" data-i18n="location_kaunas">Kaunas</option>
+              <option value="klaipeda" data-i18n="location_klaipeda">Klaipėda</option>
+              <option value="siauliai" data-i18n="location_siauliai">Šiauliai</option>
+              <option value="panevezys" data-i18n="location_panevezys">Panevėžys</option>
+            </optgroup>
+            <option value="other" data-i18n="location_other">Other</option>
+          </select>
+        </label>
+      </section>
+
+      <!-- Publication period + fee + submit -->
+      <section class="x3s-card x3s-card-tight">
+        <strong class="x3s-h" data-i18n="publication_period">Publication Period *</strong>
+        <div class="x3s-group">
+          <div class="x3s-periods" id="x3sPeriods" role="group" aria-label="Publication Period"></div>
+          <select id="productDurationInput" class="form-select x3s-vh" required>
+            <option value="1">1 Month · €0.50</option>
+            <option value="2">2 Months · €1.00</option>
+            <option value="3">3 Months · €1.50</option>
+          </select>
+        </div>
+        <div class="x3s-fee" id="x3sFee" aria-live="polite"></div>
+        <div class="form-actions">
+          <button type="submit" class="x3s-submit">
+            <span data-i18n="sell_list_product">📤 List Product</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Live preview -->
+      <section class="x3s-card x3s-card-tight">
+        <strong class="x3s-h" data-i18n="sell_live_preview">Live Preview</strong>
+        <div class="product-preview-card" id="productPreview" style="border: 2px dashed var(--border); border-radius: 16px; padding: 1rem; background: var(--bg);">
           <div class="preview-placeholder" style="text-align: center; color: var(--muted); padding: 2rem;">
             <div style="font-size: 3rem; margin-bottom: 1rem;">📦</div>
             <p>Fill out the form to see your product preview</p>
           </div>
         </div>
-
-        <div class="preview-info" style="margin-top: 1.5rem; padding: 1rem; background: var(--secondary); border-radius: 8px; border-left: 4px solid var(--primary);">
-          <h4 style="margin: 0 0 0.5rem 0; color: var(--fg); font-size: 0.875rem; font-weight: 600;" data-i18n="sell_tips_title">💡 Tips for Better Listings</h4>
-          <ul style="margin: 0; padding-left: 1rem; color: var(--muted); font-size: 0.875rem; line-height: 1.5;">
-            <li data-i18n="sell_tip_photos">Use high-quality photos</li>
-            <li data-i18n="sell_tip_description">Write detailed descriptions</li>
-            <li data-i18n="sell_tip_pricing">Set competitive prices</li>
-            <li data-i18n="sell_tip_condition">Choose accurate condition</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </div>
+        <ul class="x3s-tips">
+          <li data-i18n="sell_tip_photos">Use high-quality photos</li>
+          <li data-i18n="sell_tip_description">Write detailed descriptions</li>
+          <li data-i18n="sell_tip_pricing">Set competitive prices</li>
+          <li data-i18n="sell_tip_condition">Choose accurate condition</li>
+        </ul>
+      </section>
+    </aside>
+  </form>
 </main>
 
 <style>
