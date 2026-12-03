@@ -1555,7 +1555,7 @@ window.viewSupportCase = async function(ticketId) {
     if (session?.id) {
       const { data: messageRows } = await supabase
         .from('chat_messages')
-        .select('*, sender:users(id,username,email)')
+        .select('*, sender:users(id,username)')
         .eq('session_id', session.id)
         .order('created_at', { ascending: true })
         .limit(250);
@@ -1680,7 +1680,7 @@ window.openAdminTeamRoom = async function() {
     const room = await getOrCreateAdminTeamRoom();
     const { data: messages } = await supabase
       .from('chat_messages')
-      .select('*, sender:users(id,username,email)')
+      .select('*, sender:users(id,username)')
       .eq('session_id', room.id)
       .order('created_at', { ascending: true })
       .limit(250);
@@ -1776,7 +1776,7 @@ async function loadSupportTickets() {
   try {
     const { data, error } = await supabase
       .from('support_tickets')
-      .select('*, user:users!user_id(username, email)')
+      .select('*, user:users!user_id(username)')
       .order('created_at', { ascending: false })
       .limit(100);
     

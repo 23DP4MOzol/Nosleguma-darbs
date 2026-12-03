@@ -2062,10 +2062,14 @@ async function initializeIndexPage() {
 
     applyFiltersAndRender();
     updateActiveFilters();
+    window.dispatchEvent(new CustomEvent('vendly:filters-changed'));
     if (showToastMsg) {
       showToast(i18n.t ? i18n.t('filters_applied') : 'Filters applied successfully!', 'success');
     }
   };
+
+  // silent apply used by the map / budget strip (no toast)
+  window.addEventListener('vendly:apply-filters', () => applyFiltersFromInputs(false));
 
   if (applyFiltersBtn) {
     applyFiltersBtn.addEventListener('click', () => {
@@ -2108,6 +2112,7 @@ async function initializeIndexPage() {
 
       applyFiltersAndRender();
       updateActiveFilters();
+      window.dispatchEvent(new CustomEvent('vendly:filters-changed'));
       showToast(i18n.t ? i18n.t('filters_cleared') : 'Filters cleared!', 'success');
     });
   }

@@ -142,11 +142,14 @@ export async function showProductModal(product) {
   document.body.style.overflow = 'hidden'; document.documentElement.style.overflow = 'hidden';
   
   // Close modal handlers
+  const onKey = (e) => { if (e.key === 'Escape') closeModal(); };
   const closeModal = () => {
     modal.style.display = 'none';
     document.body.style.overflow = 'auto'; document.documentElement.style.overflow = '';
+    document.removeEventListener('keydown', onKey);
   };
-  
+  document.addEventListener('keydown', onKey);
+
   document.getElementById('modalClose').onclick = closeModal;
   document.getElementById('modalOverlay').onclick = closeModal;
 }

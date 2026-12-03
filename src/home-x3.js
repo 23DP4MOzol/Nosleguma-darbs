@@ -55,6 +55,40 @@ function applyAndScroll() {
   document.getElementById('applyFilters')?.click();
   document.getElementById('listings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+// Applies the filters straight away (no toast, no scrolling) so the grid under the map follows the map.
+function applyQuiet() {
+  window.dispatchEvent(new CustomEvent('vendly:apply-filters'));
+}
+function locationValue() {
+  const { country, city } = mapState;
+  return city ? city : (country === 'all' ? '' : `country:${country}`);
+}
+function updateChip() {
+  const chip = document.getElementById('x3LocChip');
+  if (!chip) return;
+  const { country, city } = mapState;
+  if (!city && country === 'all') { chip.hidden = true; chip.innerHTML = ''; return; }
+  const lv = isLv();
+  const place = city ? cityName(city) : countryName(country);
+  const n = itemsForSelection().length;
+  chip.hidden = false;
+  chip.innerHTML = `<span class="x3-loc-chip">${svg(ICON.pin, 16, 'currentColor', 2)}<span>${lv ? 'Rāda' : 'Showing'}: <strong>${escapeHtml(place)}</strong> · ${n}</span><button type="button" class="x3-loc-clear" aria-label="${lv ? 'Noņemt vietas filtru' : 'Clear location filter'}">×</button></span>`;
+  chip.querySelector('.x3-loc-clear')?.addEventListener('click', () => {
+    mapState.country = 'all'; mapState.city = null;
+    setField('locationFilter', '');
+    applyQuiet();
+  });
+}
+// Keep the map in step with the location select (advanced filters / clear button).
+function syncMapFromFilter() {
+  const v = document.getElementById('locationFilter')?.value || '';
+  let country = 'all'; let city = null;
+  if (v.startsWith('country:')) country = v.slice(8);
+  else if (v) { const c = countryOfLocation(v); if (c) { country = c; city = v; } }
+  if (mapState.country === country && mapState.city === city) { updateChip(); return; }
+  mapState.country = country; mapState.city = city;
+  renderMap();
+}
 
 // ---------- hero search ----------
 function initHeroSearch() {
@@ -192,24 +226,28 @@ function renderMap() {
         <button type="button" class="x3-map-all">${lv ? 'Skatīt visus' : 'See all'} — ${escapeHtml(place)} ${svg(ICON.arrow, 18, 'currentColor', 2.2)}</button>
       </div>
     </div>`;
+  updateChip();
 
   root.querySelectorAll('.x3-map-tab').forEach((b) => b.addEventListener('click', () => {
     mapState.country = b.dataset.country;
     mapState.city = null;
+    setField('locationFilter', locationValue());
     renderMap();
+    applyQuiet();
   }));
   root.querySelectorAll('.x3-pin').forEach((b) => b.addEventListener('click', () => {
-    mapState.country = b.dataset.country;
-    mapState.city = b.dataset.city;
+    if (mapState.city === b.dataset.city) { mapState.city = null; mapState.country = 'all'; } // second click on the same pin clears the filter
+    else { mapState.country = b.dataset.country; mapState.city = b.dataset.city; }
+    setField('locationFilter', locationValue());
     renderMap();
+    applyQuiet();
   }));
   root.querySelectorAll('.x3-map-item').forEach((b) => b.addEventListener('click', () => {
     const product = mapState.products.find((p) => String(p.id) === b.dataset.id);
     if (product) showProductModal(product);
   }));
   root.querySelector('.x3-map-all')?.addEventListener('click', () => {
-    const value = mapState.city ? mapState.city : (mapState.country === 'all' ? '' : `country:${mapState.country}`);
-    setField('locationFilter', value);
+    setField('locationFilter', locationValue());
     applyAndScroll();
   });
 }
@@ -241,6 +279,7 @@ export function initHomeX3() {
   renderFan([]);
   renderMap();
   loadMapProducts();
+  window.addEventListener('vendly:filters-changed', syncMapFromFilter);
   window.addEventListener('vendly:languagechange', () => {
     renderMasthead();
     renderMap();
